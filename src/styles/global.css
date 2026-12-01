@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The dev-only studio and color lab never ship, so their classes shouldn't either. */
+@source not "../dev";
 
 @plugin "@tailwindcss/typography";
 

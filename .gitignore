@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# art studio trash (deleted pieces, restorable from /studio)
+.art-trash/

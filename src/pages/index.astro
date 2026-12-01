@@ -1,11 +1,10 @@
 ---
-import type { ImageMetadata } from "astro";
 import { Picture } from "astro:assets";
 import heroImage from "../assets/contactr_final.webp";
 import SelectedWorkTile from "../components/SelectedWorkTile.astro";
 import Layout from "../layouts/Layout.astro";
 import { ACTION_BASE } from "../config/actionClass";
-import { artPieceAlt } from "../utils/artPiece";
+import { getSelectedWork } from "../utils/artPiece";
 import { imageSize } from "../utils/originals";
 
 const HERO_VARIANT_WIDTHS = [640, 760, 880, 920, 1140, 1320, 1520, 1760, 1840];
@@ -21,45 +20,34 @@ const HEADLINE_CLASS =
 
 const HERO_ACTION_CLASS = `${ACTION_BASE} min-h-13 px-[0.8rem] py-3 text-[0.6875rem] tracking-[0.12em] sm:min-h-14 sm:w-56 sm:px-6 sm:text-[0.75rem] sm:tracking-[0.15em] lg:min-h-[3.6rem] lg:w-auto lg:px-7 lg:text-[0.875rem] lg:tracking-[0.16em]`;
 
-const selectedWorkModules = import.meta.glob<ImageMetadata>(
-    "/src/assets/selectedWork/*.{png,jpg,jpeg,webp}",
-    {
-        eager: true,
-        import: "default",
-    },
-);
-
-// Match the art page's filename ordering so both pages show the work in the same sequence.
-const selectedWorks = Object.entries(selectedWorkModules)
-    .sort(([pathA], [pathB]) =>
-        (pathB.split("/").at(-1) ?? "").localeCompare(pathA.split("/").at(-1) ?? "", undefined, {
-            numeric: true,
-            sensitivity: "base",
-        }),
-    )
-    .map(([path, image], index) => {
-        const { width, height } = imageSize(image);
-        const alt = artPieceAlt("selectedWork", path.split("/").at(-1)!, index);
-        return { image, alt, aspectRatio: width / height };
-    });
+const selectedWorks = getSelectedWork().map(({ image, alt }) => {
+    const { width, height } = imageSize(image);
+    return { image, alt, aspectRatio: width / height };
+});
 
 // Splits the pieces into columns that end as level as possible, keeping the
-// sequence within each column. Every split is tried: 13 pieces is at most 3^13
-// at build time. A piece's height per unit of column width is 1 / ratio; gap is
-// the column gap in the same units.
+// sequence within each column. Every split (3^n) is tried except those that can't
+// beat the best so far. A piece's height per unit of column width is 1 / ratio;
+// gap is the column gap in the same units.
 const toColumns = (count: number, gap: number) => {
     const heights = selectedWorks.map((work) => 1 / work.aspectRatio);
+    // Height still to place from each piece on, gaps included.
+    const remaining = heights.map((_, i) =>
+        heights.slice(i).reduce((sum, h) => sum + h + gap, 0),
+    );
     const totals = new Array(count).fill(0);
     const counts = new Array(count).fill(0);
     const pick: number[] = [];
     let best = { spread: Infinity, pick: [] as number[] };
     const place = (i: number) => {
+        const ends = totals.map((total, c) => total + gap * Math.max(counts[c] - 1, 0));
+        const spread = Math.max(...ends) - Math.min(...ends);
         if (i === heights.length) {
-            const ends = totals.map((total, c) => total + gap * Math.max(counts[c] - 1, 0));
-            const spread = Math.max(...ends) - Math.min(...ends);
             if (spread < best.spread) best = { spread, pick: [...pick] };
             return;
         }
+        // The tallest column never shrinks, and the shortest can grow by at most what's left.
+        if (spread - remaining[i] >= best.spread) return;
         for (let c = 0; c < count; c++) {
             // Columns are interchangeable until they hold something.
             if (counts[c] === 0 && c > 0 && counts[c - 1] === 0) break;

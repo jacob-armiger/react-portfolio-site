@@ -1,0 +1,64 @@
+---
+/* Dev only: integration.ts injects this page under `astro dev`. */
+import { getImage } from "astro:assets";
+import "./studio.css";
+import { ART_MEDIA, ART_SUBJECTS, type ArtData } from "../../config/art";
+import artJson from "../../config/art.json";
+import { artDataProblems, generatedAlt, listArtPieces } from "../../utils/artPiece";
+import StudioApp, { type StudioPiece } from "./StudioApp";
+
+const data: ArtData = artJson;
+const pieces = listArtPieces();
+const files = new Set(pieces.map((piece) => piece.key));
+const subjectKeys = Object.keys(ART_SUBJECTS);
+
+const studioPieces: StudioPiece[] = await Promise.all(
+    pieces.map(async (piece) => {
+        const thumb = await getImage({ src: piece.image, format: "webp", width: 360 });
+        // Only generated when the preview is opened.
+        const full = await getImage({ src: piece.image, format: "webp", width: 1600 });
+        const info = data.pieces[piece.key] ?? {};
+        return {
+            key: piece.key,
+            medium: piece.medium,
+            date: piece.date,
+            thumb: thumb.src,
+            full: full.src,
+            // Unknown subjects are listed as problems and dropped on the next save.
+            subjects: (info.subjects ?? []).filter((s) => subjectKeys.includes(s)),
+            title: info.title ?? "",
+            alt: info.alt ?? "",
+            story: info.story ?? "",
+            prep: await Promise.all(
+                piece.prep.map(async (p) => ({
+                    file: p.file,
+                    label: p.label ?? "",
+                    thumb: (await getImage({ src: p.image, format: "webp", width: 160 })).src,
+                })),
+            ),
+            generatedAlt: generatedAlt(piece.medium, piece.date),
+            published: info.published,
+        };
+    }),
+);
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex" />
+        <title>Art studio</title>
+    </head>
+    <body class="min-h-screen bg-neutral-100 font-sans text-neutral-900 antialiased">
+        <StudioApp
+            client:only="react"
+            pieces={studioPieces}
+            selected={data.selected.filter((key) => files.has(key))}
+            media={Object.entries(ART_MEDIA).map(([key, m]) => ({ key, label: m.short }))}
+            subjects={Object.entries(ART_SUBJECTS).map(([key, s]) => ({ key, label: s.label }))}
+            problems={artDataProblems(pieces)}
+        />
+    </body>
+</html>

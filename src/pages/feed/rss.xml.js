@@ -1,24 +1,9 @@
 import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { articleExcerpt } from '../../utils/article';
-import { categorySingular, CATEGORY_LABELS, parseArtPieceDate, slugify } from '../../utils/artPiece';
+import { artFeedItems } from '../../utils/artPiece';
 import { escapeHtml, FEED_XMLNS, feedCustomData } from '../../utils/feed';
 import { originalUrl } from '../../utils/originals';
-
-// Manual publish dates for art feed entries. Only needed to override the date
-// baked into the filename (e.g. for Selected Work pieces, which aren't named
-// by date) or to correct one.
-// Key format: "category/filename.ext" (for example: "drawings/2026-05-01.jpeg").
-const ART_PUBLISH_DATES = {
-    // Example:
-    // 'selectedWork/1.png': '2026-05-01',
-};
-
-const toDisplayName = (filename) =>
-    filename
-        .replace(/[-_]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
 
 const toTime = (value) => {
     if (!value) {
@@ -48,30 +33,9 @@ export async function GET(context) {
         };
     });
 
-    const artImages = import.meta.glob([
-        '../../assets/drawings/*.{png,jpg,jpeg,webp}',
-        '../../assets/oilPaintings/*.{png,jpg,jpeg,webp}',
-        '../../assets/digitalStudies/*.{png,jpg,jpeg,webp}',
-    ], { eager: true });
-
-    const artItems = Object.entries(artImages).map(([path]) => {
-        const [category, file] = path.split('/').slice(-2);
-        const filename = file.replace(/\.[^.]+$/, '');
-        const categoryLabel = CATEGORY_LABELS[category] ?? 'Art';
-        const categoryTitleLabel = categorySingular(category);
-        const dateKey = `${category}/${file}`;
-        const parsed = parseArtPieceDate(filename);
-        const pubDate = ART_PUBLISH_DATES[dateKey] ? new Date(ART_PUBLISH_DATES[dateKey]) : parsed?.date;
-        const artLink = `/art?piece=${slugify(categoryLabel)}-${filename}`;
-        const artUrl = new URL(artLink, context.site).toString();
-
-        return {
-            title: parsed ? `${categoryTitleLabel}: ${parsed.label}` : `${categoryTitleLabel} ${toDisplayName(filename)}`,
-            pubDate,
-            description: `New artwork in ${categoryLabel}.`,
-            content: `<p><a href="${escapeHtml(artUrl)}">Click to view art</a></p>`,
-            link: artLink,
-        };
+    const artItems = artFeedItems().map((item) => {
+        const artUrl = new URL(item.link, context.site).toString();
+        return { ...item, content: `<p><a href="${escapeHtml(artUrl)}">Click to view art</a></p>` };
     });
 
     const items = [...articleItems, ...artItems].sort((a, b) => {

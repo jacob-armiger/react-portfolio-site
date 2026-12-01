@@ -1,0 +1,186 @@
+{
+    "selected": [
+        "drawings/2026-11-12.webp",
+        "drawings/2026-09-12.webp",
+        "drawings/2026-06-15.jpeg",
+        "oilPaintings/2026-05-09.png",
+        "oilPaintings/2026-05-19.jpeg",
+        "digitalStudies/2026-08-13.webp",
+        "oilPaintings/2025-10-27.png",
+        "oilPaintings/2026-10-29.webp",
+        "oilPaintings/2026-05-30.jpeg",
+        "drawings/2025-10-29.png",
+        "digitalStudies/2026-08-25.webp",
+        "oilPaintings/2025-09-13.png",
+        "digitalStudies/2026-08-20.webp",
+        "drawings/2026-04-01.jpeg",
+        "drawings/close-cropped-portrait.png",
+        "oilPaintings/2026-01-21.png"
+    ],
+    "pieces": {
+        "digitalStudies/2026-01-24-1.jpeg": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-01-25.png": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-01-26.png": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-02-17-2.png": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-02-23.webp": {
+            "subjects": ["commissions", "illustrations"]
+        },
+        "digitalStudies/2026-02-24.png": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-06-23.png": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-07-01.png": {
+            "title": "Regime Change",
+            "subjects": ["figures", "illustrations"]
+        },
+        "digitalStudies/2026-07-03.jpeg": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-07-06.jpeg": {
+            "subjects": ["figures"],
+            "alt": "Digital painting of a shirtless athlete"
+        },
+        "digitalStudies/2026-07-09.jpeg": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-07-11.jpeg": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-08-13.webp": {
+            "subjects": ["figures"],
+            "alt": "Painted portrait of a dark-haired woman with purple flowers in her hair"
+        },
+        "digitalStudies/2026-08-20.webp": {
+            "subjects": ["fromLife"],
+            "alt": "Painted study of a human skull"
+        },
+        "digitalStudies/2026-08-25.webp": {
+            "subjects": ["figures"],
+            "alt": "Painted study of a classical sculpture of a bearded, muscular man"
+        },
+        "digitalStudies/2026-09-04.webp": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-09-19-1.webp": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-09-19-2.webp": {
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-09-21.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2025-10-29.png": {
+            "subjects": ["figures"],
+            "alt": "Charcoal drawing of a classical statue in profile, arms outstretched"
+        },
+        "drawings/2026-01-24.png": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-02-13.jpeg": {
+            "subjects": ["fromLife"]
+        },
+        "drawings/2026-03-21.jpeg": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-04-01.jpeg": {
+            "subjects": ["figures"],
+            "alt": "Charcoal figure drawing of a standing man"
+        },
+        "drawings/2026-04-06.jpeg": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-04-09.jpeg": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-04-13.jpeg": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-05-03.jpeg": {
+            "subjects": ["figures", "fromLife"]
+        },
+        "drawings/2026-05-06.png": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-05-28.jpeg": {
+            "subjects": ["fromLife"]
+        },
+        "drawings/2026-06-15.jpeg": {
+            "subjects": ["figures"],
+            "alt": "Charcoal drawing of a classical statue of a standing youth holding drapery"
+        },
+        "drawings/2026-08-19.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-08-29.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-08-31.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-09-12.webp": {
+            "subjects": ["figures"],
+            "alt": "Charcoal drawing of a bearded classical bust"
+        },
+        "drawings/2026-10-28.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-02.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-12.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-17.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/close-cropped-portrait.png": {
+            "subjects": ["figures"],
+            "alt": "Charcoal portrait of a man with close-cropped hair"
+        },
+        "oilPaintings/2025-08-02.png": {
+            "subjects": ["figures"]
+        },
+        "oilPaintings/2025-09-13.png": {
+            "subjects": ["figures"],
+            "alt": "Painted portrait of a young woman with shoulder-length dark hair"
+        },
+        "oilPaintings/2025-09-21.png": {
+            "subjects": ["figures"]
+        },
+        "oilPaintings/2025-10-27.png": {
+            "subjects": ["figures"],
+            "alt": "Oil portrait of a red-haired woman in a black dress beside a plaster mask"
+        },
+        "oilPaintings/2026-01-21.png": {
+            "subjects": ["commissions"],
+            "alt": "Painted portrait of a scruffy white terrier with brown ears"
+        },
+        "oilPaintings/2026-05-09.png": {
+            "subjects": ["figures", "commissions"],
+            "alt": "Oil portrait of a girl in a straw hat and floral top, glancing to the side"
+        },
+        "oilPaintings/2026-05-19.jpeg": {
+            "subjects": ["figures"],
+            "alt": "Oil portrait of an elderly man with a white beard"
+        },
+        "oilPaintings/2026-05-30.jpeg": {
+            "subjects": ["figures"],
+            "alt": "Painted figure study of a standing nude woman, arms crossed"
+        },
+        "oilPaintings/2026-10-29.webp": {
+            "title": "Smokey (not the dog)",
+            "subjects": ["commissions"]
+        }
+    }
+}

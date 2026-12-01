@@ -1,37 +1,39 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ART_PROJECTS } from '../config/art'
+import type { ArtCaptionPart, ArtFilterOption, ArtGridEntry } from '../utils/artPiece'
 
-export interface OptimizedImage {
-    src: string;
-    srcSet: string;
-    width: number;
-    height: number;
-    originalSrc: string;
-    category: string;
-    date: string;
-    alt: string;
-}
+type ArtFilter = NonNullable<ArtCaptionPart['value']>;
 
-const ALL = 'All';
+const SELECTED = 'selected';
+const ALL = 'all';
+const PROJECTS = ART_PROJECTS.key;
 const PIECE_PARAM = 'piece';
+const GLANCEABLE = 8;
+const SUBJECT_PARAM = 'subject';
 
-const slugify = (str: string) => str.toLowerCase().replace(/\s+/g, '-');
+// Selected Work owns the bare /art URL.
+const VIEWS: ArtFilterOption[] = [
+    { key: SELECTED, slug: '', label: 'Selected Work' },
+    { key: ALL, slug: 'all', label: 'All' },
+];
 
-// Slug per artwork: "<category-slug>-<date>", or "<category-slug>-<index>" when
-// there is no parseable date (Selected Work).
-const buildPieceSlugMap = (artEntries: OptimizedImage[]) => {
-    const counters = new Map<string, number>();
-    const map = new Map<string, string>();
-    for (const img of artEntries) {
-        const catSlug = slugify(img.category);
-        if (img.date) {
-            map.set(img.originalSrc, `${catSlug}-${img.date}`);
-        } else {
-            const index = counters.get(catSlug) ?? 0;
-            counters.set(catSlug, index + 1);
-            map.set(img.originalSrc, `${catSlug}-${index}`);
-        }
-    }
-    return map;
+const inView = (img: ArtGridEntry, view: string) =>
+    view === SELECTED
+        ? img.selected !== null
+        : view === PROJECTS
+          ? img.project
+          : view === ALL || img.medium === view;
+
+const filterArt = (entries: ArtGridEntry[], view: string, subject: string | null) => {
+    const list = entries.filter((img) => inView(img, view) && (!subject || img.subjects.includes(subject)));
+    return view === SELECTED
+        ? list.sort((a, b) => a.selected! - b.selected!)
+        : list.sort((a, b) => b.date.localeCompare(a.date));
+};
+
+const replaceUrl = (params: URLSearchParams, hash: string) => {
+    const query = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${hash}`);
 };
 
 const setPieceParam = (slug: string | null) => {
@@ -41,9 +43,7 @@ const setPieceParam = (slug: string | null) => {
     } else {
         params.delete(PIECE_PARAM);
     }
-    const query = params.toString();
-    const url = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
-    window.history.replaceState(null, '', url);
+    replaceUrl(params, window.location.hash);
 };
 
 // imageZoom.js loads as its own module script; poll until window.openImageZoom exists.
@@ -56,104 +56,195 @@ const waitForZoomReady = (cb: () => void, attempts = 20) => {
     window.setTimeout(() => waitForZoomReady(cb, attempts - 1), 100);
 };
 
-export default function ArtMasonryGrid({ artEntries }: { artEntries: OptimizedImage[] }) {
-    const [active, setActive] = useState(ALL);
+// Negative margin cancels the padding so the tap target grows without moving the row.
+const FILTER_TEXT = 'shrink-0 whitespace-nowrap -my-1.5 py-1.5 text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide';
 
-    const categories = useMemo(
-        () => [ALL, ...Array.from(new Set(artEntries.map((img) => img.category)))],
-        [artEntries]
+export default function ArtMasonryGrid({
+    artEntries,
+    media,
+    subjects,
+    projects,
+}: {
+    artEntries: ArtGridEntry[];
+    media: ArtFilterOption[];
+    subjects: ArtFilterOption[];
+    projects: ArtFilterOption;
+}) {
+    const [view, setView] = useState(SELECTED);
+    const [subject, setSubject] = useState<string | null>(null);
+    const [urlRead, setUrlRead] = useState(false);
+    const navRef = useRef<HTMLElement>(null);
+    const focusFilterAfterRender = useRef(false);
+
+    const hasProjects = useMemo(() => artEntries.some((img) => img.project), [artEntries]);
+    const views = useMemo(
+        () => [...VIEWS, ...media, ...(hasProjects ? [projects] : [])],
+        [media, projects, hasProjects],
     );
-    const pieceSlugMap = useMemo(() => buildPieceSlugMap(artEntries), [artEntries]);
-    const visible = active === ALL
-        ? artEntries
-            .filter((img) => img.category !== 'Selected Work')
-            .slice()
-            .sort((a, b) => b.date.localeCompare(a.date))
-        : artEntries.filter((img) => img.category === active);
+    const visible = useMemo(() => filterArt(artEntries, view, subject), [artEntries, view, subject]);
+    // A category only earns a place when it narrows the view: one every piece has would
+    // change nothing. A view small enough to take in at a glance gets no row at all.
+    const subjectCounts = useMemo(() => {
+        if (view === PROJECTS) return [];
+        const inCurrentView = artEntries.filter((img) => inView(img, view));
+        const options = subjects
+            .map((option) => ({ option, count: inCurrentView.filter((img) => img.subjects.includes(option.key)).length }))
+            .filter(({ option, count }) => option.key === subject || (count > 0 && count < inCurrentView.length));
+        const useful = subject !== null || (options.length >= 2 && inCurrentView.length > GLANCEABLE);
+        return useful ? options : [];
+    }, [artEntries, view, subjects, subject]);
 
-    const openPieceAt = (list: OptimizedImage[], index: number) => {
-        const srcs = list.map((piece) => piece.originalSrc);
-        const previewSrcs = list.map((piece) => piece.src);
-        const alts = list.map((piece) => piece.alt);
-        setPieceParam(pieceSlugMap.get(list[index].originalSrc) ?? null);
-        window.openImageZoom?.(srcs[index], {
-            srcs,
-            previewSrcs,
-            alts,
+    // A subject with nothing in the chosen view would leave an empty grid, so it drops;
+    // Illustration & Commissions has no category row, so none carries into it.
+    const keptSubject = (nextView: string, nextSubject: string | null) =>
+        nextSubject &&
+        nextView !== PROJECTS &&
+        artEntries.some((img) => inView(img, nextView) && img.subjects.includes(nextSubject))
+            ? nextSubject
+            : null;
+
+    const choose = (nextView: string, nextSubject: string | null) => {
+        setView(nextView);
+        setSubject(keptSubject(nextView, nextSubject));
+    };
+
+    const showFilter = (filter: ArtFilter) => {
+        const nextView = filter.medium ?? ALL;
+        const nextSubject = keptSubject(nextView, filter.subject ?? null);
+        // The sync effect only runs on a change, and it's what clears this flag.
+        focusFilterAfterRender.current = nextView !== view || nextSubject !== subject;
+        choose(nextView, nextSubject);
+    };
+
+    const openPieceAt = (list: ArtGridEntry[], index: number) => {
+        setPieceParam(list[index].slug);
+        window.openImageZoom?.(list[index].originalSrc, {
+            srcs: list.map((piece) => piece.originalSrc),
+            previewSrcs: list.map((piece) => piece.src),
+            alts: list.map((piece) => piece.alt),
+            captions: list.map((piece) => piece.caption),
+            prep: list.map((piece) => piece.prep),
+            onCaptionSelect: (value) => showFilter(value as ArtFilter),
             startIndex: index,
-            onIndexChange: (i) => setPieceParam(pieceSlugMap.get(list[i]?.originalSrc ?? '') ?? null),
+            onIndexChange: (i) => setPieceParam(list[i]?.slug ?? null),
             onClose: () => setPieceParam(null),
         });
     };
 
-    // Read hash on mount and sync active category
-    useEffect(() => {
+    const viewFromHash = () => {
         const hash = window.location.hash.slice(1);
-        const matchedCategory = categories.find(cat => slugify(cat) === hash);
-        if (matchedCategory) {
-            setActive(matchedCategory);
-        }
-    }, [categories]);
+        return views.find((v) => v.slug === hash)?.key ?? SELECTED;
+    };
 
-    // Stay in sync with browser back/forward navigation
+    // Declared before the URL-sync effect so the URL is read before it is rewritten.
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        let nextView = viewFromHash();
+        let nextSubject = subjects.find((s) => s.slug === params.get(SUBJECT_PARAM))?.key ?? null;
+
+        const piece = artEntries.find((img) => img.slug === params.get(PIECE_PARAM));
+        if (piece) {
+            // Feed links carry no view: they open in Selected Work when the piece is in it, else its medium.
+            if (!inView(piece, nextView)) nextView = piece.medium;
+            if (nextSubject && !piece.subjects.includes(nextSubject)) nextSubject = null;
+        }
+
+        nextSubject = keptSubject(nextView, nextSubject);
+        setView(nextView);
+        setSubject(nextSubject);
+        setUrlRead(true);
+
+        if (piece) {
+            const list = filterArt(artEntries, nextView, nextSubject);
+            const startIndex = list.indexOf(piece);
+            if (startIndex !== -1) waitForZoomReady(() => openPieceAt(list, startIndex));
+        }
+        // Mount only: reads the URL the page was opened with.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // The page's inline script hides the grid until the view in the link has rendered.
+    useEffect(() => {
+        if (urlRead) document.documentElement.classList.remove('art-view-pending');
+    }, [urlRead]);
+
     useEffect(() => {
         const onHashChange = () => {
+            // Other in-page links, like "Skip to content", aren't views.
             const hash = window.location.hash.slice(1);
-            const matchedCategory = categories.find(cat => slugify(cat) === hash);
-            setActive(matchedCategory ?? ALL);
+            if (hash && !views.some((v) => v.slug === hash)) return;
+            const nextView = viewFromHash();
+            setView(nextView);
+            setSubject((current) => keptSubject(nextView, current));
         };
         window.addEventListener('hashchange', onHashChange);
         return () => window.removeEventListener('hashchange', onHashChange);
-    }, [categories]);
-
-    useEffect(() => {
-        const slug = active === ALL ? '' : slugify(active);
-        const url = `${window.location.pathname}${window.location.search}${slug ? `#${slug}` : ''}`;
-        window.history.replaceState(null, '', url);
-    }, [active]);
-
-    // Deep link: open the modal for ?piece=<slug> on first load.
-    useEffect(() => {
-        const initialPieceSlug = new URLSearchParams(window.location.search).get(PIECE_PARAM);
-        if (!initialPieceSlug) return;
-
-        const foundImg = artEntries.find((img) => pieceSlugMap.get(img.originalSrc) === initialPieceSlug);
-        if (!foundImg) return;
-
-        if (foundImg.category !== active) {
-            setActive(foundImg.category);
-        }
-
-        const list = artEntries.filter((img) => img.category === foundImg.category);
-        const startIndex = list.findIndex((img) => img.originalSrc === foundImg.originalSrc);
-        if (startIndex === -1) return;
-
-        waitForZoomReady(() => openPieceAt(list, startIndex));
-        // Only run once artEntries/pieceSlugMap are available.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [artEntries, pieceSlugMap]);
+    }, [views]);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const subjectSlug = subjects.find((s) => s.key === subject)?.slug;
+        if (subjectSlug) {
+            params.set(SUBJECT_PARAM, subjectSlug);
+        } else {
+            params.delete(SUBJECT_PARAM);
+        }
+        const viewSlug = views.find((v) => v.key === view)?.slug;
+        replaceUrl(params, viewSlug ? `#${viewSlug}` : '');
+
+        if (focusFilterAfterRender.current) {
+            focusFilterAfterRender.current = false;
+            const selector = subject ? '[aria-pressed="true"]' : '[aria-current="true"]';
+            navRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+            window.scrollTo({ top: 0 });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [view, subject]);
 
     return (
-        <div className="flex flex-col gap-4 lg:contents">
+        <div data-art-grid className="flex flex-col gap-4 lg:contents">
             {/* Filter nav */}
-            <nav aria-label="Art categories" className="site-inset flex flex-row flex-wrap justify-start gap-x-2 gap-y-2 sm:gap-x-3 lg:col-start-2 lg:flex-nowrap">
-                {categories.map((cat) => (
-                    <a
-                        key={cat}
-                        href={cat === ALL ? '#' : `#${slugify(cat)}`}
-                        aria-current={active === cat ? 'true' : undefined}
-                        onClick={(e) => {
-                            e.preventDefault();
-                            setActive(cat);
-                        }}
-                        // Not redundant with sm:text-xs; the larger size wraps the row on small phones.
-                        className={`text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide ${
-                            active === cat ? 'font-semibold underline underline-offset-2' : 'text-ink-muted'
-                        }`}
-                    >
-                        {cat}
-                    </a>
-                ))}
+            <nav ref={navRef} aria-label="Art filters" className="site-inset flex flex-col gap-y-3 lg:col-start-2">
+                <ScrollRow activeKey={view}>
+                    {views.map((v) => (
+                        <a
+                            key={v.key}
+                            href={`#${v.slug}`}
+                            aria-current={view === v.key ? 'true' : undefined}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                choose(v.key, subject);
+                            }}
+                            className={`${FILTER_TEXT} ${v.key === PROJECTS ? 'border-l border-rule-strong pl-3' : ''} ${
+                                view === v.key ? 'font-semibold underline underline-offset-2' : 'text-ink-muted'
+                            }`}
+                        >
+                            {v.label}
+                        </a>
+                    ))}
+                </ScrollRow>
+                {subjectCounts.length > 0 && (
+                    <ScrollRow activeKey={subject} label="Categories">
+                        {subjectCounts.map(({ option, count }) => {
+                            const pressed = subject === option.key;
+                            return (
+                                <button
+                                    key={option.key}
+                                    type="button"
+                                    aria-pressed={pressed}
+                                    onClick={() => choose(view, pressed ? null : option.key)}
+                                    className={`${FILTER_TEXT} cursor-pointer ${pressed ? 'font-semibold' : 'text-ink-muted'}`}
+                                >
+                                    <span className={pressed ? 'underline underline-offset-2' : undefined}>{option.label}</span>
+                                    <span aria-hidden="true" className="ml-[0.3em] font-normal tabular-nums text-ink-muted">
+                                        {pressed ? '×' : count}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </ScrollRow>
+                )}
             </nav>
 
             {/* Grid */}
@@ -167,7 +258,7 @@ export default function ArtMasonryGrid({ artEntries }: { artEntries: OptimizedIm
                         const ratio = img.width / img.height;
                         return (
                             <div
-                                key={img.originalSrc + i}
+                                key={img.slug}
                                 className="max-w-full"
                                 style={{ aspectRatio: `${img.width} / ${img.height}`, flexGrow: ratio, flexBasis: `calc(${ratio} * var(--art-row))` }}
                             >
@@ -200,6 +291,74 @@ export default function ArtMasonryGrid({ artEntries }: { artEntries: OptimizedIm
                     })}
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** One row of filters that scrolls instead of wrapping, keeping the chosen one in view. */
+function ScrollRow({ activeKey, label, children }: { activeKey: string | null; label?: string; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [more, setMore] = useState({ left: false, right: false });
+
+    const update = () => {
+        const row = ref.current;
+        if (!row) return;
+        const left = row.scrollLeft > 1;
+        const right = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+        setMore((current) => (current.left === left && current.right === right ? current : { left, right }));
+    };
+    const updateRef = useRef(update);
+    updateRef.current = update;
+
+    // The row's own box never resizes when its options change, so every render re-measures.
+    useEffect(() => updateRef.current());
+
+    useEffect(() => {
+        const row = ref.current!;
+        const onChange = () => updateRef.current();
+        row.addEventListener('scroll', onChange, { passive: true });
+        const observer = new ResizeObserver(onChange);
+        observer.observe(row);
+        return () => {
+            row.removeEventListener('scroll', onChange);
+            observer.disconnect();
+        };
+    }, []);
+
+    useEffect(() => {
+        const reveal = () => {
+            const row = ref.current;
+            const active = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
+            if (!row || !active) return;
+            const margin = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0;
+            const start = active.offsetLeft - margin;
+            const end = active.offsetLeft + active.offsetWidth + margin - row.clientWidth;
+            if (row.scrollLeft > start) row.scrollTo({ left: start });
+            else if (row.scrollLeft < end) row.scrollTo({ left: end });
+            updateRef.current();
+        };
+        reveal();
+        // Measured again once the web font lands, since it widens the labels.
+        document.fonts.ready.then(reveal);
+    }, [activeKey]);
+
+    const fade = '2rem';
+    const mask = `linear-gradient(to right, ${more.left ? `transparent, black ${fade}` : 'black'}, ${
+        more.right ? `black calc(100% - ${fade}), transparent` : 'black'
+    })`;
+    return (
+        <div
+            ref={ref}
+            role={label ? 'group' : undefined}
+            aria-label={label}
+            // Keyboard focus would otherwise leave an option under the fade.
+            onFocus={(e) => e.target.scrollIntoView({ inline: 'nearest', block: 'nearest' })}
+            // Padding and the matching negative margins keep the links' enlarged tap
+            // targets from being clipped by the scroll box.
+            className="relative -mx-(--site-gutter) -my-1.5 flex scroll-px-[calc(var(--site-gutter)+2rem)] flex-nowrap gap-x-3 overflow-x-auto px-(--site-gutter) py-1.5 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+            style={more.left || more.right ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+        >
+            {children}
         </div>
     );
 }

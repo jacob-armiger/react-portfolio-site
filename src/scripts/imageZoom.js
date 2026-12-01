@@ -11,7 +11,17 @@ export function preloadImageZoomSrc(src) {
   preloadImg.src = src;
 }
 
-const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], onIndexChange, onClose } = {}) => {
+const createModal = ({
+  srcs = [],
+  startIndex = 0,
+  previewSrcs = [],
+  alts = [],
+  captions = [],
+  prep = [],
+  onCaptionSelect,
+  onIndexChange,
+  onClose,
+} = {}) => {
   const opener = document.activeElement;
   const inertedSiblings = [];
 
@@ -23,13 +33,16 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
 
   // Shared by every control surface; the artwork keeps its own softer radius.
   const CONTROL_RADIUS = '3px';
+  const BUTTON_SIZE = 36;
+  const TOOLBAR_GAP = 8;
 
   const modal = document.createElement('div');
   modal.style.cssText = `
     position: fixed;
     top: 0; left: 0; right: 0;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,0.85);
+    box-sizing: border-box;
+    background: rgb(13,13,12);
     z-index: 9999;
     overflow: hidden;
     touch-action: none;
@@ -42,7 +55,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     height: 38vh;
     pointer-events: none;
     z-index: 10001;
-    opacity: 0.22;
+    opacity: 0;
     transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     background: linear-gradient(
       to bottom,
@@ -68,8 +81,6 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   img.fetchPriority = 'high';
   img.style.cssText = `
     max-width: 95vw; max-height: 95vh;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
-    border-radius: 6px;
     object-fit: contain;
     transform-origin: 0 0;
     user-select: none;
@@ -110,7 +121,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   const toolbar = document.createElement('div');
   toolbar.style.cssText = `
     position: fixed; bottom: 16px; right: 16px;
-    display: flex; gap: 8px;
+    display: flex; gap: ${TOOLBAR_GAP}px;
     z-index: 10000;
   `;
 
@@ -244,32 +255,36 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     spinAnimation?.pause();
   };
 
-  const btnStyle = `
-    width: 36px; height: 36px;
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: ${CONTROL_RADIUS};
-    color: #fff;
-    font-size: 20px; line-height: 1;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  `;
-
-  const makeBtn = (glyph, name) => {
-    const btn = document.createElement('button');
+  const DIM = 'rgba(255,255,255,0.62)';
+  const plainButton = (btn, style) => {
     btn.type = 'button';
-    btn.textContent = glyph;
-    btn.setAttribute('aria-label', name);
-    btn.style.cssText = btnStyle;
+    btn.style.cssText = `
+      background: none; border: 0; padding: 0;
+      color: ${DIM};
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.12s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      ${style}
+    `;
     btn.addEventListener('mouseenter', () => {
-      btn.style.background = 'rgba(255,255,255,0.3)';
+      if (!btn.disabled) btn.style.color = '#fff';
     });
     btn.addEventListener('mouseleave', () => {
-      btn.style.background = 'rgba(255,255,255,0.15)';
+      btn.style.color = DIM;
     });
+    return btn;
+  };
+
+  const makeBtn = (glyph, name) => {
+    const btn = plainButton(
+      document.createElement('button'),
+      `width: ${BUTTON_SIZE}px; height: ${BUTTON_SIZE}px; font-size: 22px;`
+    );
+    btn.textContent = glyph;
+    btn.setAttribute('aria-label', name);
     return btn;
   };
 
@@ -277,38 +292,216 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   const btnZoomOut = makeBtn('−', 'Zoom out');
   const btnClose = makeBtn('×', 'Close');
   const isTouchUI = window.matchMedia('(pointer: coarse)').matches;
-  // When there's more than one image, a thumbnail strip is pinned to the
-  // bottom center; keep the toolbar at the top instead so they never overlap.
-  const showThumbStrip = srcs.length > 1;
-  if (isTouchUI || showThumbStrip) {
-    toolbar.style.top = '16px';
-    toolbar.style.right = '16px';
-    toolbar.style.bottom = 'auto';
-  }
-  if (showThumbStrip) {
-    // Mobile: portrait images are often width-constrained and never reach
-    // max-height, so centering (with a shrunk max-height that guarantees
-    // bottom clearance) keeps the leftover space symmetric and avoids an
-    // awkward dead gap. Larger screens have room to spare, so anchor the
-    // image near the top instead — that reclaims the space a centered
-    // layout would otherwise waste above the image, letting it render
-    // bigger while still clearing the thumbnail strip below.
-    const isLargeViewport = window.matchMedia('(min-width: 768px)').matches;
-    if (isLargeViewport) {
-      const TOP_MARGIN = 24;
-      const BOTTOM_RESERVE = 90;
-      modal.style.alignItems = 'flex-start';
-      img.style.marginTop = `${TOP_MARGIN}px`;
-      img.style.maxHeight = `calc(100vh - ${TOP_MARGIN + BOTTOM_RESERVE}px)`;
-    } else {
-      img.style.maxHeight = 'calc(95vh - 110px)';
-    }
-  }
+  toolbar.style.top = '12px';
+  toolbar.style.right = '12px';
+  toolbar.style.bottom = 'auto';
   if (isTouchUI) {
     toolbar.append(btnClose);
   } else {
     toolbar.append(btnZoomIn, btnZoomOut, btnClose);
   }
+
+  // The piece's details and prep work, top-left across from the toolbar. The image is
+  // fitted below them rather than under them, so they need no backing panel.
+  const hasPrep = prep.some((items) => items?.length);
+  const hasCaptions = captions.some((parts) => parts?.length);
+  const info = hasCaptions || hasPrep ? document.createElement('div') : null;
+  if (info) {
+    const buttons = toolbar.children.length;
+    const toolbarWidth = buttons * BUTTON_SIZE + (buttons - 1) * TOOLBAR_GAP;
+    info.style.cssText = `
+      position: fixed; top: 16px; left: 20px;
+      max-width: calc(100vw - 40px - ${toolbarWidth + 12}px);
+      display: flex; flex-direction: column; gap: 12px;
+      color: ${DIM};
+      font-family: var(--font-serif, serif);
+      z-index: 10000;
+    `;
+  }
+  const caption = hasCaptions ? document.createElement('div') : null;
+  if (caption) {
+    caption.style.cssText = 'font-size: 13px; line-height: 1.45;';
+    info.append(caption);
+  }
+
+  const renderCaption = (index) => {
+    if (!caption) return;
+    const parts = captions[index] ?? [];
+    caption.style.display = parts.length ? '' : 'none';
+    caption.replaceChildren();
+    const title = parts.find((part) => part.cite);
+    if (title) {
+      const cite = document.createElement('cite');
+      cite.textContent = title.label;
+      cite.style.cssText = 'display: block; margin-bottom: 2px; font-size: 17px; line-height: 1.3; color: #fff;';
+      caption.append(cite);
+    }
+    const meta = document.createElement('div');
+    caption.append(meta);
+    parts.filter((part) => !part.cite).forEach((part, i) => {
+      if (part.note) {
+        const note = document.createElement('p');
+        note.textContent = part.label;
+        note.style.cssText = `
+          margin: 6px 0 0;
+          max-width: 46ch;
+          font-style: italic;
+          color: rgba(255,255,255,0.82);
+        `;
+        caption.append(note);
+        return;
+      }
+      if (i > 0) {
+        const separator = document.createElement('span');
+        separator.textContent = '·';
+        separator.setAttribute('aria-hidden', 'true');
+        separator.style.cssText = 'margin: 0 0.5em; opacity: 0.6;';
+        meta.append(separator);
+      }
+      if (part.value === undefined) {
+        const text = document.createElement('span');
+        text.textContent = part.label;
+        meta.append(text);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = part.label;
+      if (part.actionLabel) {
+        btn.title = part.actionLabel;
+        // The title never shows on touch, and the button closes the viewer.
+        btn.setAttribute('aria-label', `${part.label}: ${part.actionLabel}`);
+      }
+      // Padding grows the tap target; the matching negative margin keeps the line height.
+      btn.style.cssText = `
+        padding: 8px 0; margin: -8px 0;
+        background: none; border: 0;
+        font: inherit; color: rgba(255,255,255,0.88);
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-color: rgba(255,255,255,0.3);
+        text-underline-offset: 3px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      `;
+      btn.addEventListener('mouseenter', () => {
+        btn.style.textDecorationColor = '#fff';
+      });
+      btn.addEventListener('mouseleave', () => {
+        btn.style.textDecorationColor = 'rgba(255,255,255,0.4)';
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        close();
+        onCaptionSelect?.(part.value);
+      });
+      meta.append(btn);
+    });
+  };
+
+  // Prep work for the current piece: the finished image first, then its sketches and
+  // studies. Picking one swaps the main image without moving to another piece.
+  const prepPanel = hasPrep ? document.createElement('div') : null;
+  const prepButtons = [];
+  let currentStage = 0;
+  const PREP_HEADING_ID = 'image-zoom-prep-heading';
+  if (prepPanel) {
+    prepPanel.setAttribute('role', 'group');
+    prepPanel.setAttribute('aria-labelledby', PREP_HEADING_ID);
+    prepPanel.style.cssText = 'display: flex; flex-direction: column; gap: 6px;';
+    info.append(prepPanel);
+  }
+
+  // Arrow keys switch stages with focus elsewhere, so the change is announced.
+  const stageStatus = document.createElement('div');
+  stageStatus.setAttribute('role', 'status');
+  stageStatus.style.cssText = `
+    position: fixed; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  `;
+
+  // Fits the image between the info and toolbar above and the thumbnail strip below.
+  const layout = () => {
+    if (!dialog.isConnected) return;
+    const top = Math.max(
+      toolbar.getBoundingClientRect().bottom,
+      info ? info.getBoundingClientRect().bottom : 0
+    ) + 12;
+    const bottom = thumbStrip ? window.innerHeight - thumbStrip.getBoundingClientRect().top + 8 : 16;
+    modal.style.paddingTop = `${top}px`;
+    modal.style.paddingBottom = `${bottom}px`;
+    img.style.maxHeight = `${Math.max(120, window.innerHeight - top - bottom)}px`;
+    // On a pointer screen the arrows sit beside the artwork rather than on it.
+    img.style.maxWidth = hasNav && !isTouchUI ? 'calc(100vw - 128px)' : 'calc(100vw - 24px)';
+    fitImageToBox();
+  };
+
+  const updatePrepState = () => {
+    prepButtons.forEach((btn, i) => {
+      const isActive = i === currentStage;
+      const thumb = btn.firstChild;
+      thumb.style.opacity = isActive ? '1' : '0.55';
+      thumb.style.borderColor = isActive ? 'rgba(255,255,255,0.9)' : 'transparent';
+      btn.style.color = isActive ? '#fff' : '';
+      if (isActive) btn.setAttribute('aria-current', 'true');
+      else btn.removeAttribute('aria-current');
+    });
+  };
+
+  const renderPrep = (index) => {
+    if (!prepPanel) return;
+    const items = prep[index] ?? [];
+    prepButtons.length = 0;
+    prepPanel.replaceChildren();
+    prepPanel.style.display = items.length ? 'flex' : 'none';
+    if (!items.length) return;
+
+    const heading = document.createElement('span');
+    heading.id = PREP_HEADING_ID;
+    heading.textContent = 'Prep work';
+    heading.style.cssText = 'font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;';
+    const row = document.createElement('div');
+    row.style.cssText = 'display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;';
+    prepPanel.append(heading, row);
+
+    const stages = [
+      { previewSrc: previewSrcs[index] || srcs[index], label: 'Finished' },
+      ...items,
+    ];
+    stages.forEach((stage, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', i === 0 ? 'Show the finished piece' : `Show ${stage.label}`);
+      btn.style.cssText = `
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 0; background: none; border: 0;
+        color: inherit; font: inherit; font-size: 11px;
+        cursor: pointer; flex: 0 0 auto;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      `;
+      const thumb = document.createElement('img');
+      thumb.src = stage.previewSrc;
+      thumb.alt = '';
+      thumb.decoding = 'async';
+      thumb.style.cssText = `
+        width: 44px; height: 44px; object-fit: cover; display: block;
+        border: 1px solid transparent;
+        transition: border-color 0.12s ease, opacity 0.12s ease;
+      `;
+      const label = document.createElement('span');
+      label.textContent = stage.label;
+      label.style.cssText = 'max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+      btn.append(thumb, label);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showStage(i);
+      });
+      row.append(btn);
+      prepButtons.push(btn);
+    });
+    updatePrepState();
+  };
 
   let scale = 1;
   let tx = 0;
@@ -363,6 +556,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   let touchStartTime = 0;
   let swipeDY = 0;
   let lastTapTime = 0;
+  let touchLastX = 0;
+  let touchLastY = 0;
   let lastTapX = 0;
   let lastTapY = 0;
 
@@ -465,17 +660,9 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   const navBtnStyle = `
     position: fixed;
     top: 50%; transform: translateY(-50%);
-    width: 44px; height: 44px;
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: ${CONTROL_RADIUS};
-    color: #fff; font-size: 22px; line-height: 1;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 96px;
+    font-size: 30px; font-weight: 300;
     z-index: 10000;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
   `;
 
   let btnPrev = null;
@@ -490,22 +677,20 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
 
     if (btnPrev) {
       btnPrev.disabled = atFirst;
-      btnPrev.style.opacity = atFirst ? '0.35' : '1';
+      btnPrev.style.opacity = atFirst ? '0.25' : '1';
       btnPrev.style.cursor = atFirst ? 'default' : 'pointer';
     }
 
     if (btnNext) {
       btnNext.disabled = atLast;
-      btnNext.style.opacity = atLast ? '0.35' : '1';
+      btnNext.style.opacity = atLast ? '0.25' : '1';
       btnNext.style.cursor = atLast ? 'default' : 'pointer';
     }
 
     thumbButtons.forEach((thumbBtn, i) => {
       const isActive = i === currentIndex;
-      thumbBtn.style.opacity = isActive ? '1' : '0.6';
-      thumbBtn.style.borderColor = isActive
-        ? 'rgba(255,255,255,0.95)'
-        : 'rgba(255,255,255,0.35)';
+      thumbBtn.style.opacity = isActive ? '1' : '0.45';
+      thumbBtn.style.borderColor = isActive ? 'rgba(255,255,255,0.9)' : 'transparent';
       if (isActive) thumbBtn.setAttribute('aria-current', 'true');
       else thumbBtn.removeAttribute('aria-current');
     });
@@ -517,10 +702,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     preloadImageZoomSrc(srcs[index + 1]);
   };
 
-  const setImageSourceForIndex = (index) => {
-    const fullSrc = srcs[index];
-    const previewSrc = previewSrcs[index] || fullSrc;
-    img.alt = alts[index] || `Image ${index + 1} of ${srcs.length}`;
+  const loadImage = (index, fullSrc, previewSrc, alt) => {
+    img.alt = alt;
 
     if (previewSrc) {
       img.src = previewSrc;
@@ -555,6 +738,36 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     }
   };
 
+  const loadFinished = (index) =>
+    loadImage(index, srcs[index], previewSrcs[index] || srcs[index], alts[index] || `Image ${index + 1} of ${srcs.length}`);
+
+  const setImageSourceForIndex = (index) => {
+    // Re-rendering the panels removes whatever button had focus, so hand it to Close.
+    const hadFocus = [caption, prepPanel].some((panel) => panel?.contains(document.activeElement));
+    currentStage = 0;
+    renderCaption(index);
+    renderPrep(index);
+    layout();
+    loadFinished(index);
+    if (hadFocus) btnClose.focus({ preventScroll: true });
+  };
+
+  function showStage(stage) {
+    const items = prep[currentIndex] ?? [];
+    const count = items.length + 1;
+    currentStage = ((stage % count) + count) % count;
+    resetViewState();
+    if (currentStage === 0) {
+      loadFinished(currentIndex);
+    } else {
+      const item = items[currentStage - 1];
+      loadImage(currentIndex, item.src, item.previewSrc, item.alt);
+    }
+    updatePrepState();
+    const name = currentStage === 0 ? 'Finished' : items[currentStage - 1].label;
+    stageStatus.textContent = `${name}, ${currentStage + 1} of ${count}`;
+  }
+
   const setCurrentIndex = (nextIndex) => {
     const clamped = clampIndex(nextIndex);
     const didChange = clamped !== currentIndex;
@@ -577,33 +790,17 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   };
 
   if (hasNav) {
-    btnPrev = document.createElement('button');
-    btnPrev.type = 'button';
-    btnPrev.textContent = '❮';
+    btnPrev = plainButton(document.createElement('button'), navBtnStyle + 'left: 8px;');
+    btnPrev.textContent = '‹';
     btnPrev.setAttribute('aria-label', 'Previous image');
-    btnPrev.style.cssText = navBtnStyle + 'left: 8px;';
-    btnPrev.addEventListener('mouseenter', () => {
-      btnPrev.style.background = 'rgba(255,255,255,0.3)';
-    });
-    btnPrev.addEventListener('mouseleave', () => {
-      btnPrev.style.background = 'rgba(255,255,255,0.15)';
-    });
     btnPrev.addEventListener('click', (e) => {
       e.stopPropagation();
       navigate(-1);
     });
 
-    btnNext = document.createElement('button');
-    btnNext.type = 'button';
-    btnNext.textContent = '❯';
+    btnNext = plainButton(document.createElement('button'), navBtnStyle + 'right: 8px;');
+    btnNext.textContent = '›';
     btnNext.setAttribute('aria-label', 'Next image');
-    btnNext.style.cssText = navBtnStyle + 'right: 8px;';
-    btnNext.addEventListener('mouseenter', () => {
-      btnNext.style.background = 'rgba(255,255,255,0.3)';
-    });
-    btnNext.addEventListener('mouseleave', () => {
-      btnNext.style.background = 'rgba(255,255,255,0.15)';
-    });
     btnNext.addEventListener('click', (e) => {
       e.stopPropagation();
       navigate(1);
@@ -615,14 +812,11 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
       left: 50%; bottom: 14px;
       transform: translateX(-50%);
       display: flex;
-      gap: 8px;
-      max-width: min(76vw, 720px);
-      padding: 6px 8px;
+      gap: 6px;
+      max-width: min(86vw, 720px);
+      padding: 2px;
       overflow-x: auto;
       overflow-y: hidden;
-      border-radius: 8px;
-      background: rgba(0,0,0,0.35);
-      backdrop-filter: blur(4px);
       z-index: 10000;
       scrollbar-width: thin;
     `;
@@ -631,9 +825,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
       const thumbBtn = document.createElement('button');
       thumbBtn.type = 'button';
       thumbBtn.style.cssText = `
-        width: 42px; height: 42px;
-        border: 1px solid rgba(255,255,255,0.35);
-        border-radius: ${CONTROL_RADIUS};
+        width: 40px; height: 40px;
+        border: 1px solid transparent;
         overflow: hidden;
         padding: 0;
         background: transparent;
@@ -710,7 +903,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     modal.style.transition = SWIPE_RESET_TRANSITION;
     modal.style.transform = '';
     modal.style.opacity = '';
-    topFade.style.opacity = '0.22';
+    topFade.style.opacity = '0';
     swipeResetTimer = window.setTimeout(() => {
       modal.style.transition = '';
       swipeResetTimer = null;
@@ -723,7 +916,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     const fade = Math.max(0.34, 1 - travel / 360);
     modal.style.transform = `translateY(${travel}px)`;
     modal.style.opacity = String(fade);
-    topFade.style.opacity = String(Math.min(0.98, 0.22 + easedProgress * 0.72));
+    topFade.style.opacity = String(Math.min(0.98, easedProgress * 0.94));
   };
 
   const runSwipeCloseFlick = () => {
@@ -835,11 +1028,36 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
       wheelRaf = window.requestAnimationFrame(flushWheelPan);
     }
   };
-  modal.addEventListener('wheel', onWheel, { passive: false });
+  // On the whole dialog, not just the image area: a pinch over the caption, toolbar or
+  // thumbnails would otherwise zoom the page underneath.
+  dialog.addEventListener('wheel', onWheel, { passive: false });
+
+  // Safari reports trackpad pinches as gesture events rather than ctrl + wheel.
+  let gestureStartScale = 1;
+  const onGestureStart = (e) => {
+    e.preventDefault();
+    gestureStartScale = scale;
+    suspendTransitionWhileWheeling();
+  };
+  const onGestureChange = (e) => {
+    e.preventDefault();
+    suspendTransitionWhileWheeling();
+    zoomTo(gestureStartScale * e.scale, e.clientX, e.clientY);
+    didDrag = true;
+  };
+  const preventGesture = (e) => e.preventDefault();
+  dialog.addEventListener('gesturestart', onGestureStart);
+  dialog.addEventListener('gesturechange', onGestureChange);
+  dialog.addEventListener('gestureend', preventGesture);
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
       close();
+      return;
+    }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && prep[currentIndex]?.length) {
+      e.preventDefault();
+      showStage(currentStage + (e.key === 'ArrowDown' ? 1 : -1));
       return;
     }
     if (!hasNav) return;
@@ -860,7 +1078,11 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     window.removeEventListener('touchcancel', onTouchCancel);
     window.removeEventListener('resize', setModalHeight);
     window.removeEventListener('resize', fitImageToBox);
-    modal.removeEventListener('wheel', onWheel);
+    window.removeEventListener('resize', layout);
+    dialog.removeEventListener('wheel', onWheel);
+    dialog.removeEventListener('gesturestart', onGestureStart);
+    dialog.removeEventListener('gesturechange', onGestureChange);
+    dialog.removeEventListener('gestureend', preventGesture);
     document.removeEventListener('keydown', onKeyDown);
 
     if (wheelRaf !== null) {
@@ -890,6 +1112,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     btnNext?.remove();
     thumbStrip?.remove();
     topFade.remove();
+    info?.remove();
     loadingIndicator.remove();
     document.body.style.overflow = '';
     toolbar.remove();
@@ -955,6 +1178,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     const touch = e.touches[0];
     touchStartX = touch.clientX;
     touchStartY = touch.clientY;
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
     touchStartTime = Date.now();
     swipeDY = 0;
 
@@ -998,6 +1223,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     e.preventDefault();
 
     const touch = e.touches[0];
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
     if (touchMode === 'pan') {
       movePan(touch.clientX, touch.clientY);
       return;
@@ -1026,10 +1253,15 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
         return;
       }
       resetSwipeVisual();
+    }
 
-      const isQuickTap = swipeDY < 12 && tapDuration < 280;
+    // Zoomed in, a touch starts a pan, so taps are checked there too: a second double tap zooms back out.
+    if (touchMode === 'swipe' || touchMode === 'pan') {
+      const travel = Math.hypot(touchLastX - touchStartX, touchLastY - touchStartY);
+      const isQuickTap = travel < 12 && tapDuration < 280;
       const isDoubleTap = isQuickTap && (now - lastTapTime) < 320 && movedX < 24 && movedY < 24;
       if (isDoubleTap) {
+        stopDrag();
         if (scale <= MIN_SCALE + EPSILON) {
           zoomTo(CLICK_SCALE, touchStartX, touchStartY);
         } else {
@@ -1080,7 +1312,11 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   if (hasNav) {
     dialog.append(btnPrev, btnNext, thumbStrip);
   }
-  dialog.append(toolbar, loadingIndicator, modal);
+  dialog.append(toolbar);
+  if (info) dialog.append(info);
+  if (prepPanel) dialog.append(stageStatus);
+  window.addEventListener('resize', layout);
+  dialog.append(loadingIndicator, modal);
 
   // inert keeps Tab and screen readers inside the viewer, which aria-modal alone doesn't.
   const show = () => {
@@ -1091,6 +1327,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
       inertedSiblings.push(el);
     }
     btnClose.focus({ preventScroll: true });
+    layout();
   };
 
   return { show };
@@ -1102,6 +1339,9 @@ export function openImageZoom(src, {
   previewSrc,
   previewSrcs = [],
   alts = [],
+  captions = [],
+  prep = [],
+  onCaptionSelect,
   onIndexChange,
   onClose,
 } = {}) {
@@ -1115,6 +1355,9 @@ export function openImageZoom(src, {
     startIndex: idx,
     previewSrcs: allPreviewSrcs,
     alts,
+    captions,
+    prep,
+    onCaptionSelect,
     onIndexChange,
     onClose,
   });

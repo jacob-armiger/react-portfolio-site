@@ -7,11 +7,13 @@ import vercel from '@astrojs/vercel';
 
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import artStudio from './src/dev/art-studio/integration.ts';
 
 // https://astro.build/config
 export default defineConfig({
     integrations: [
         react(),
+        artStudio(),
         mdx(),
         sitemap({
             // Keep in step with the pages that set noindex.
