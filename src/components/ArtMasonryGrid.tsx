@@ -85,6 +85,7 @@ export default function ArtMasonryGrid({
     // A category only earns a place when it narrows the view: one every piece has would
     // change nothing. A view small enough to take in at a glance gets no row at all.
     const subjectCounts = useMemo(() => {
+        if (view === PROJECTS) return [];
         const inCurrentView = artEntries.filter((img) => inView(img, view));
         const options = subjects
             .map((option) => ({ option, count: inCurrentView.filter((img) => img.subjects.includes(option.key)).length }))
@@ -93,9 +94,12 @@ export default function ArtMasonryGrid({
         return useful ? options : [];
     }, [artEntries, view, subjects, subject]);
 
-    // A subject with nothing in the chosen view would leave an empty grid, so it drops.
+    // A subject with nothing in the chosen view would leave an empty grid, so it drops;
+    // Illustration & Commissions has no category row, so none carries into it.
     const keptSubject = (nextView: string, nextSubject: string | null) =>
-        nextSubject && artEntries.some((img) => inView(img, nextView) && img.subjects.includes(nextSubject))
+        nextSubject &&
+        nextView !== PROJECTS &&
+        artEntries.some((img) => inView(img, nextView) && img.subjects.includes(nextSubject))
             ? nextSubject
             : null;
 

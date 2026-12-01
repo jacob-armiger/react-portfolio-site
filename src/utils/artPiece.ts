@@ -220,11 +220,16 @@ export function artGridData(piece: ArtPiece) {
     const caption: ArtCaptionPart[] = [
         ...(piece.title ? [{ label: piece.title, cite: true }] : []),
         { label: medium.tag, actionLabel: `Show all ${medium.label.toLowerCase()}`, value: { medium: piece.medium } },
-        ...piece.subjects.map((key) => ({
-            label: ART_SUBJECTS[key].singular,
-            actionLabel: `Show all ${ART_SUBJECTS[key].label.toLowerCase()}`,
-            value: { subject: key },
-        })),
+        // Commissions are the one category worth naming on a piece.
+        ...(piece.subjects.includes("commissions")
+            ? [
+                  {
+                      label: ART_SUBJECTS.commissions.singular,
+                      actionLabel: `Show all ${ART_SUBJECTS.commissions.label.toLowerCase()}`,
+                      value: { subject: "commissions" },
+                  },
+              ]
+            : []),
         ...(made ? [{ label: made.short }] : []),
         ...(piece.story ? [{ label: piece.story, note: true }] : []),
     ];

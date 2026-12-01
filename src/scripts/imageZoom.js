@@ -41,7 +41,8 @@ const createModal = ({
     position: fixed;
     top: 0; left: 0; right: 0;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,0.85);
+    box-sizing: border-box;
+    background: rgb(13,13,12);
     z-index: 9999;
     overflow: hidden;
     touch-action: none;
@@ -54,7 +55,7 @@ const createModal = ({
     height: 38vh;
     pointer-events: none;
     z-index: 10001;
-    opacity: 0.22;
+    opacity: 0;
     transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     background: linear-gradient(
       to bottom,
@@ -80,8 +81,6 @@ const createModal = ({
   img.fetchPriority = 'high';
   img.style.cssText = `
     max-width: 95vw; max-height: 95vh;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.6);
-    border-radius: 6px;
     object-fit: contain;
     transform-origin: 0 0;
     user-select: none;
@@ -256,32 +255,36 @@ const createModal = ({
     spinAnimation?.pause();
   };
 
-  const btnStyle = `
-    width: ${BUTTON_SIZE}px; height: ${BUTTON_SIZE}px;
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: ${CONTROL_RADIUS};
-    color: #fff;
-    font-size: 20px; line-height: 1;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  `;
-
-  const makeBtn = (glyph, name) => {
-    const btn = document.createElement('button');
+  const DIM = 'rgba(255,255,255,0.62)';
+  const plainButton = (btn, style) => {
     btn.type = 'button';
-    btn.textContent = glyph;
-    btn.setAttribute('aria-label', name);
-    btn.style.cssText = btnStyle;
+    btn.style.cssText = `
+      background: none; border: 0; padding: 0;
+      color: ${DIM};
+      line-height: 1;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: color 0.12s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      ${style}
+    `;
     btn.addEventListener('mouseenter', () => {
-      btn.style.background = 'rgba(255,255,255,0.3)';
+      if (!btn.disabled) btn.style.color = '#fff';
     });
     btn.addEventListener('mouseleave', () => {
-      btn.style.background = 'rgba(255,255,255,0.15)';
+      btn.style.color = DIM;
     });
+    return btn;
+  };
+
+  const makeBtn = (glyph, name) => {
+    const btn = plainButton(
+      document.createElement('button'),
+      `width: ${BUTTON_SIZE}px; height: ${BUTTON_SIZE}px; font-size: 22px;`
+    );
+    btn.textContent = glyph;
+    btn.setAttribute('aria-label', name);
     return btn;
   };
 
@@ -289,87 +292,61 @@ const createModal = ({
   const btnZoomOut = makeBtn('−', 'Zoom out');
   const btnClose = makeBtn('×', 'Close');
   const isTouchUI = window.matchMedia('(pointer: coarse)').matches;
-  // When there's more than one image, a thumbnail strip is pinned to the
-  // bottom center; keep the toolbar at the top instead so they never overlap.
-  const showThumbStrip = srcs.length > 1;
-  if (isTouchUI || showThumbStrip) {
-    toolbar.style.top = '16px';
-    toolbar.style.right = '16px';
-    toolbar.style.bottom = 'auto';
-  }
-  if (showThumbStrip) {
-    // Mobile: portrait images are often width-constrained and never reach
-    // max-height, so centering (with a shrunk max-height that guarantees
-    // bottom clearance) keeps the leftover space symmetric and avoids an
-    // awkward dead gap. Larger screens have room to spare, so anchor the
-    // image near the top instead — that reclaims the space a centered
-    // layout would otherwise waste above the image, letting it render
-    // bigger while still clearing the thumbnail strip below.
-    const isLargeViewport = window.matchMedia('(min-width: 768px)').matches;
-    if (isLargeViewport) {
-      const TOP_MARGIN = 24;
-      const BOTTOM_RESERVE = 90;
-      modal.style.alignItems = 'flex-start';
-      img.style.marginTop = `${TOP_MARGIN}px`;
-      img.style.maxHeight = `calc(100vh - ${TOP_MARGIN + BOTTOM_RESERVE}px)`;
-    } else {
-      img.style.maxHeight = 'calc(95vh - 110px)';
-    }
-  }
+  toolbar.style.top = '12px';
+  toolbar.style.right = '12px';
+  toolbar.style.bottom = 'auto';
   if (isTouchUI) {
     toolbar.append(btnClose);
   } else {
     toolbar.append(btnZoomIn, btnZoomOut, btnClose);
   }
 
-  // The caption and prep panels sit over the artwork, so the fill is dark enough to keep
-  // their light text readable over pale paper.
-  const PANEL_STYLE = `
-    box-sizing: border-box;
-    background: rgba(0,0,0,0.72);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: ${CONTROL_RADIUS};
-    color: rgba(255,255,255,0.78);
-    font-family: var(--font-serif, serif);
-    z-index: 10000;
-  `;
-
-  // What the image may fill before the prep panel claims room on phones.
-  const imageMaxHeight = img.style.maxHeight || '95vh';
-
-  // Top-left, across from the toolbar.
-  const caption = captions.some((parts) => parts?.length) ? document.createElement('div') : null;
-  if (caption) {
-    const toolbarOnTop = isTouchUI || showThumbStrip;
+  // The piece's details and prep work, top-left across from the toolbar. The image is
+  // fitted below them rather than under them, so they need no backing panel.
+  const hasPrep = prep.some((items) => items?.length);
+  const hasCaptions = captions.some((parts) => parts?.length);
+  const info = hasCaptions || hasPrep ? document.createElement('div') : null;
+  if (info) {
     const buttons = toolbar.children.length;
     const toolbarWidth = buttons * BUTTON_SIZE + (buttons - 1) * TOOLBAR_GAP;
-    caption.style.cssText = `
-      ${PANEL_STYLE}
-      position: fixed; top: 16px; left: 16px;
-      max-width: calc(100vw - 32px - ${toolbarOnTop ? toolbarWidth + 12 : 0}px);
-      min-height: 36px;
-      display: flex; flex-wrap: wrap; align-items: center;
-      padding: 6px 12px;
-      font-size: 13px; line-height: 1.4;
+    info.style.cssText = `
+      position: fixed; top: 16px; left: 20px;
+      max-width: calc(100vw - 40px - ${toolbarWidth + 12}px);
+      display: flex; flex-direction: column; gap: 12px;
+      color: ${DIM};
+      font-family: var(--font-serif, serif);
+      z-index: 10000;
     `;
+  }
+  const caption = hasCaptions ? document.createElement('div') : null;
+  if (caption) {
+    caption.style.cssText = 'font-size: 13px; line-height: 1.45;';
+    info.append(caption);
   }
 
   const renderCaption = (index) => {
     if (!caption) return;
     const parts = captions[index] ?? [];
-    caption.style.visibility = parts.length ? 'visible' : 'hidden';
+    caption.style.display = parts.length ? '' : 'none';
     caption.replaceChildren();
-    parts.forEach((part, i) => {
+    const title = parts.find((part) => part.cite);
+    if (title) {
+      const cite = document.createElement('cite');
+      cite.textContent = title.label;
+      cite.style.cssText = 'display: block; margin-bottom: 2px; font-size: 17px; line-height: 1.3; color: #fff;';
+      caption.append(cite);
+    }
+    const meta = document.createElement('div');
+    caption.append(meta);
+    parts.filter((part) => !part.cite).forEach((part, i) => {
       if (part.note) {
         const note = document.createElement('p');
         note.textContent = part.label;
         note.style.cssText = `
-          flex-basis: 100%;
-          margin: 4px 0 2px;
+          margin: 6px 0 0;
           max-width: 46ch;
           font-style: italic;
-          color: rgba(255,255,255,0.85);
+          color: rgba(255,255,255,0.82);
         `;
         caption.append(note);
         return;
@@ -379,13 +356,12 @@ const createModal = ({
         separator.textContent = '·';
         separator.setAttribute('aria-hidden', 'true');
         separator.style.cssText = 'margin: 0 0.5em; opacity: 0.6;';
-        caption.append(separator);
+        meta.append(separator);
       }
       if (part.value === undefined) {
-        const text = document.createElement(part.cite ? 'cite' : 'span');
+        const text = document.createElement('span');
         text.textContent = part.label;
-        if (part.cite) text.style.color = '#fff';
-        caption.append(text);
+        meta.append(text);
         return;
       }
       const btn = document.createElement('button');
@@ -400,10 +376,10 @@ const createModal = ({
       btn.style.cssText = `
         padding: 8px 0; margin: -8px 0;
         background: none; border: 0;
-        font: inherit; color: #fff;
+        font: inherit; color: rgba(255,255,255,0.88);
         cursor: pointer;
         text-decoration: underline;
-        text-decoration-color: rgba(255,255,255,0.4);
+        text-decoration-color: rgba(255,255,255,0.3);
         text-underline-offset: 3px;
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
@@ -419,13 +395,12 @@ const createModal = ({
         close();
         onCaptionSelect?.(part.value);
       });
-      caption.append(btn);
+      meta.append(btn);
     });
   };
 
   // Prep work for the current piece: the finished image first, then its sketches and
   // studies. Picking one swaps the main image without moving to another piece.
-  const hasPrep = prep.some((items) => items?.length);
   const prepPanel = hasPrep ? document.createElement('div') : null;
   const prepButtons = [];
   let currentStage = 0;
@@ -433,13 +408,8 @@ const createModal = ({
   if (prepPanel) {
     prepPanel.setAttribute('role', 'group');
     prepPanel.setAttribute('aria-labelledby', PREP_HEADING_ID);
-    prepPanel.style.cssText = `
-      ${PANEL_STYLE}
-      position: fixed; top: 16px; left: 16px;
-      max-width: calc(100vw - 32px);
-      display: flex; flex-direction: column; gap: 6px;
-      padding: 8px 10px 6px;
-    `;
+    prepPanel.style.cssText = 'display: flex; flex-direction: column; gap: 6px;';
+    info.append(prepPanel);
   }
 
   // Arrow keys switch stages with focus elsewhere, so the change is announced.
@@ -450,26 +420,19 @@ const createModal = ({
     clip-path: inset(50%); white-space: nowrap;
   `;
 
-  // Under the caption on wide screens. Phones have no room beside the artwork, so there
-  // it sits above the thumbnail strip and the image is fitted into the space above it.
-  const positionPrepPanel = () => {
-    if (!prepPanel) return;
-    const shown = prepPanel.style.display !== 'none';
-    if (window.matchMedia('(max-width: 767px)').matches) {
-      const strip = thumbStrip?.getBoundingClientRect();
-      prepPanel.style.top = 'auto';
-      prepPanel.style.bottom = `${strip?.height ? window.innerHeight - strip.top + 8 : 16}px`;
-      const reserve = shown ? window.innerHeight - prepPanel.getBoundingClientRect().top + 8 : 0;
-      modal.style.boxSizing = 'border-box';
-      modal.style.paddingBottom = reserve ? `${reserve}px` : '';
-      img.style.maxHeight = reserve ? `${window.innerHeight - reserve - 16}px` : imageMaxHeight;
-    } else {
-      const captionRect = caption?.style.visibility === 'hidden' ? null : caption?.getBoundingClientRect();
-      prepPanel.style.bottom = 'auto';
-      prepPanel.style.top = `${captionRect?.height ? captionRect.bottom + 8 : 16}px`;
-      modal.style.paddingBottom = '';
-      img.style.maxHeight = imageMaxHeight;
-    }
+  // Fits the image between the info and toolbar above and the thumbnail strip below.
+  const layout = () => {
+    if (!dialog.isConnected) return;
+    const top = Math.max(
+      toolbar.getBoundingClientRect().bottom,
+      info ? info.getBoundingClientRect().bottom : 0
+    ) + 12;
+    const bottom = thumbStrip ? window.innerHeight - thumbStrip.getBoundingClientRect().top + 8 : 16;
+    modal.style.paddingTop = `${top}px`;
+    modal.style.paddingBottom = `${bottom}px`;
+    img.style.maxHeight = `${Math.max(120, window.innerHeight - top - bottom)}px`;
+    // On a pointer screen the arrows sit beside the artwork rather than on it.
+    img.style.maxWidth = hasNav && !isTouchUI ? 'calc(100vw - 128px)' : 'calc(100vw - 24px)';
     fitImageToBox();
   };
 
@@ -477,8 +440,8 @@ const createModal = ({
     prepButtons.forEach((btn, i) => {
       const isActive = i === currentStage;
       const thumb = btn.firstChild;
-      thumb.style.opacity = isActive ? '1' : '0.6';
-      thumb.style.borderColor = isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)';
+      thumb.style.opacity = isActive ? '1' : '0.55';
+      thumb.style.borderColor = isActive ? 'rgba(255,255,255,0.9)' : 'transparent';
       btn.style.color = isActive ? '#fff' : '';
       if (isActive) btn.setAttribute('aria-current', 'true');
       else btn.removeAttribute('aria-current');
@@ -491,15 +454,12 @@ const createModal = ({
     prepButtons.length = 0;
     prepPanel.replaceChildren();
     prepPanel.style.display = items.length ? 'flex' : 'none';
-    if (!items.length) {
-      positionPrepPanel();
-      return;
-    }
+    if (!items.length) return;
 
     const heading = document.createElement('span');
     heading.id = PREP_HEADING_ID;
     heading.textContent = 'Prep work';
-    heading.style.cssText = 'font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;';
+    heading.style.cssText = 'font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;';
     const row = document.createElement('div');
     row.style.cssText = 'display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;';
     prepPanel.append(heading, row);
@@ -525,9 +485,8 @@ const createModal = ({
       thumb.alt = '';
       thumb.decoding = 'async';
       thumb.style.cssText = `
-        width: 48px; height: 48px; object-fit: cover; display: block;
-        border: 1px solid rgba(255,255,255,0.35);
-        border-radius: ${CONTROL_RADIUS};
+        width: 44px; height: 44px; object-fit: cover; display: block;
+        border: 1px solid transparent;
         transition: border-color 0.12s ease, opacity 0.12s ease;
       `;
       const label = document.createElement('span');
@@ -542,7 +501,6 @@ const createModal = ({
       prepButtons.push(btn);
     });
     updatePrepState();
-    positionPrepPanel();
   };
 
   let scale = 1;
@@ -598,6 +556,8 @@ const createModal = ({
   let touchStartTime = 0;
   let swipeDY = 0;
   let lastTapTime = 0;
+  let touchLastX = 0;
+  let touchLastY = 0;
   let lastTapX = 0;
   let lastTapY = 0;
 
@@ -700,17 +660,9 @@ const createModal = ({
   const navBtnStyle = `
     position: fixed;
     top: 50%; transform: translateY(-50%);
-    width: 44px; height: 44px;
-    background: rgba(255,255,255,0.15);
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: ${CONTROL_RADIUS};
-    color: #fff; font-size: 22px; line-height: 1;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 96px;
+    font-size: 30px; font-weight: 300;
     z-index: 10000;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
   `;
 
   let btnPrev = null;
@@ -725,22 +677,20 @@ const createModal = ({
 
     if (btnPrev) {
       btnPrev.disabled = atFirst;
-      btnPrev.style.opacity = atFirst ? '0.35' : '1';
+      btnPrev.style.opacity = atFirst ? '0.25' : '1';
       btnPrev.style.cursor = atFirst ? 'default' : 'pointer';
     }
 
     if (btnNext) {
       btnNext.disabled = atLast;
-      btnNext.style.opacity = atLast ? '0.35' : '1';
+      btnNext.style.opacity = atLast ? '0.25' : '1';
       btnNext.style.cursor = atLast ? 'default' : 'pointer';
     }
 
     thumbButtons.forEach((thumbBtn, i) => {
       const isActive = i === currentIndex;
-      thumbBtn.style.opacity = isActive ? '1' : '0.6';
-      thumbBtn.style.borderColor = isActive
-        ? 'rgba(255,255,255,0.95)'
-        : 'rgba(255,255,255,0.35)';
+      thumbBtn.style.opacity = isActive ? '1' : '0.45';
+      thumbBtn.style.borderColor = isActive ? 'rgba(255,255,255,0.9)' : 'transparent';
       if (isActive) thumbBtn.setAttribute('aria-current', 'true');
       else thumbBtn.removeAttribute('aria-current');
     });
@@ -797,6 +747,7 @@ const createModal = ({
     currentStage = 0;
     renderCaption(index);
     renderPrep(index);
+    layout();
     loadFinished(index);
     if (hadFocus) btnClose.focus({ preventScroll: true });
   };
@@ -839,33 +790,17 @@ const createModal = ({
   };
 
   if (hasNav) {
-    btnPrev = document.createElement('button');
-    btnPrev.type = 'button';
-    btnPrev.textContent = '❮';
+    btnPrev = plainButton(document.createElement('button'), navBtnStyle + 'left: 8px;');
+    btnPrev.textContent = '‹';
     btnPrev.setAttribute('aria-label', 'Previous image');
-    btnPrev.style.cssText = navBtnStyle + 'left: 8px;';
-    btnPrev.addEventListener('mouseenter', () => {
-      btnPrev.style.background = 'rgba(255,255,255,0.3)';
-    });
-    btnPrev.addEventListener('mouseleave', () => {
-      btnPrev.style.background = 'rgba(255,255,255,0.15)';
-    });
     btnPrev.addEventListener('click', (e) => {
       e.stopPropagation();
       navigate(-1);
     });
 
-    btnNext = document.createElement('button');
-    btnNext.type = 'button';
-    btnNext.textContent = '❯';
+    btnNext = plainButton(document.createElement('button'), navBtnStyle + 'right: 8px;');
+    btnNext.textContent = '›';
     btnNext.setAttribute('aria-label', 'Next image');
-    btnNext.style.cssText = navBtnStyle + 'right: 8px;';
-    btnNext.addEventListener('mouseenter', () => {
-      btnNext.style.background = 'rgba(255,255,255,0.3)';
-    });
-    btnNext.addEventListener('mouseleave', () => {
-      btnNext.style.background = 'rgba(255,255,255,0.15)';
-    });
     btnNext.addEventListener('click', (e) => {
       e.stopPropagation();
       navigate(1);
@@ -877,14 +812,11 @@ const createModal = ({
       left: 50%; bottom: 14px;
       transform: translateX(-50%);
       display: flex;
-      gap: 8px;
-      max-width: min(76vw, 720px);
-      padding: 6px 8px;
+      gap: 6px;
+      max-width: min(86vw, 720px);
+      padding: 2px;
       overflow-x: auto;
       overflow-y: hidden;
-      border-radius: 8px;
-      background: rgba(0,0,0,0.35);
-      backdrop-filter: blur(4px);
       z-index: 10000;
       scrollbar-width: thin;
     `;
@@ -893,9 +825,8 @@ const createModal = ({
       const thumbBtn = document.createElement('button');
       thumbBtn.type = 'button';
       thumbBtn.style.cssText = `
-        width: 42px; height: 42px;
-        border: 1px solid rgba(255,255,255,0.35);
-        border-radius: ${CONTROL_RADIUS};
+        width: 40px; height: 40px;
+        border: 1px solid transparent;
         overflow: hidden;
         padding: 0;
         background: transparent;
@@ -972,7 +903,7 @@ const createModal = ({
     modal.style.transition = SWIPE_RESET_TRANSITION;
     modal.style.transform = '';
     modal.style.opacity = '';
-    topFade.style.opacity = '0.22';
+    topFade.style.opacity = '0';
     swipeResetTimer = window.setTimeout(() => {
       modal.style.transition = '';
       swipeResetTimer = null;
@@ -985,7 +916,7 @@ const createModal = ({
     const fade = Math.max(0.34, 1 - travel / 360);
     modal.style.transform = `translateY(${travel}px)`;
     modal.style.opacity = String(fade);
-    topFade.style.opacity = String(Math.min(0.98, 0.22 + easedProgress * 0.72));
+    topFade.style.opacity = String(Math.min(0.98, easedProgress * 0.94));
   };
 
   const runSwipeCloseFlick = () => {
@@ -1097,7 +1028,27 @@ const createModal = ({
       wheelRaf = window.requestAnimationFrame(flushWheelPan);
     }
   };
-  modal.addEventListener('wheel', onWheel, { passive: false });
+  // On the whole dialog, not just the image area: a pinch over the caption, toolbar or
+  // thumbnails would otherwise zoom the page underneath.
+  dialog.addEventListener('wheel', onWheel, { passive: false });
+
+  // Safari reports trackpad pinches as gesture events rather than ctrl + wheel.
+  let gestureStartScale = 1;
+  const onGestureStart = (e) => {
+    e.preventDefault();
+    gestureStartScale = scale;
+    suspendTransitionWhileWheeling();
+  };
+  const onGestureChange = (e) => {
+    e.preventDefault();
+    suspendTransitionWhileWheeling();
+    zoomTo(gestureStartScale * e.scale, e.clientX, e.clientY);
+    didDrag = true;
+  };
+  const preventGesture = (e) => e.preventDefault();
+  dialog.addEventListener('gesturestart', onGestureStart);
+  dialog.addEventListener('gesturechange', onGestureChange);
+  dialog.addEventListener('gestureend', preventGesture);
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -1127,8 +1078,11 @@ const createModal = ({
     window.removeEventListener('touchcancel', onTouchCancel);
     window.removeEventListener('resize', setModalHeight);
     window.removeEventListener('resize', fitImageToBox);
-    window.removeEventListener('resize', positionPrepPanel);
-    modal.removeEventListener('wheel', onWheel);
+    window.removeEventListener('resize', layout);
+    dialog.removeEventListener('wheel', onWheel);
+    dialog.removeEventListener('gesturestart', onGestureStart);
+    dialog.removeEventListener('gesturechange', onGestureChange);
+    dialog.removeEventListener('gestureend', preventGesture);
     document.removeEventListener('keydown', onKeyDown);
 
     if (wheelRaf !== null) {
@@ -1158,8 +1112,7 @@ const createModal = ({
     btnNext?.remove();
     thumbStrip?.remove();
     topFade.remove();
-    caption?.remove();
-    prepPanel?.remove();
+    info?.remove();
     loadingIndicator.remove();
     document.body.style.overflow = '';
     toolbar.remove();
@@ -1225,6 +1178,8 @@ const createModal = ({
     const touch = e.touches[0];
     touchStartX = touch.clientX;
     touchStartY = touch.clientY;
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
     touchStartTime = Date.now();
     swipeDY = 0;
 
@@ -1268,6 +1223,8 @@ const createModal = ({
     e.preventDefault();
 
     const touch = e.touches[0];
+    touchLastX = touch.clientX;
+    touchLastY = touch.clientY;
     if (touchMode === 'pan') {
       movePan(touch.clientX, touch.clientY);
       return;
@@ -1296,10 +1253,15 @@ const createModal = ({
         return;
       }
       resetSwipeVisual();
+    }
 
-      const isQuickTap = swipeDY < 12 && tapDuration < 280;
+    // Zoomed in, a touch starts a pan, so taps are checked there too: a second double tap zooms back out.
+    if (touchMode === 'swipe' || touchMode === 'pan') {
+      const travel = Math.hypot(touchLastX - touchStartX, touchLastY - touchStartY);
+      const isQuickTap = travel < 12 && tapDuration < 280;
       const isDoubleTap = isQuickTap && (now - lastTapTime) < 320 && movedX < 24 && movedY < 24;
       if (isDoubleTap) {
+        stopDrag();
         if (scale <= MIN_SCALE + EPSILON) {
           zoomTo(CLICK_SCALE, touchStartX, touchStartY);
         } else {
@@ -1351,11 +1313,9 @@ const createModal = ({
     dialog.append(btnPrev, btnNext, thumbStrip);
   }
   dialog.append(toolbar);
-  if (caption) dialog.append(caption);
-  if (prepPanel) {
-    dialog.append(prepPanel, stageStatus);
-    window.addEventListener('resize', positionPrepPanel);
-  }
+  if (info) dialog.append(info);
+  if (prepPanel) dialog.append(stageStatus);
+  window.addEventListener('resize', layout);
   dialog.append(loadingIndicator, modal);
 
   // inert keeps Tab and screen readers inside the viewer, which aria-modal alone doesn't.
@@ -1367,7 +1327,7 @@ const createModal = ({
       inertedSiblings.push(el);
     }
     btnClose.focus({ preventScroll: true });
-    positionPrepPanel();
+    layout();
   };
 
   return { show };
