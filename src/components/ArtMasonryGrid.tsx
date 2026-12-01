@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ART_PROJECTS } from '../config/art'
 import type { ArtCaptionPart, ArtFilterOption, ArtGridEntry } from '../utils/artPiece'
 
 type ArtFilter = NonNullable<ArtCaptionPart['value']>;
 
 const SELECTED = 'selected';
 const ALL = 'all';
-const PROJECTS = 'projects';
+const PROJECTS = ART_PROJECTS.key;
 const PIECE_PARAM = 'piece';
 const GLANCEABLE = 8;
 const SUBJECT_PARAM = 'subject';
 
-// Selected Work owns the bare /art URL, so older #selected-work links land there too.
+// Selected Work owns the bare /art URL.
 const VIEWS: ArtFilterOption[] = [
     { key: SELECTED, slug: '', label: 'Selected Work' },
     { key: ALL, slug: 'all', label: 'All' },
@@ -104,8 +105,11 @@ export default function ArtMasonryGrid({
     };
 
     const showFilter = (filter: ArtFilter) => {
-        focusFilterAfterRender.current = true;
-        choose(filter.medium ?? ALL, filter.subject ?? null);
+        const nextView = filter.medium ?? ALL;
+        const nextSubject = keptSubject(nextView, filter.subject ?? null);
+        // The sync effect only runs on a change, and it's what clears this flag.
+        focusFilterAfterRender.current = nextView !== view || nextSubject !== subject;
+        choose(nextView, nextSubject);
     };
 
     const openPieceAt = (list: ArtGridEntry[], index: number) => {
@@ -136,8 +140,8 @@ export default function ArtMasonryGrid({
 
         const piece = artEntries.find((img) => img.slug === params.get(PIECE_PARAM));
         if (piece) {
-            // Feed links carry no view, so those open in the piece's medium.
-            if (!window.location.hash || !inView(piece, nextView)) nextView = piece.medium;
+            // Feed links carry no view: they open in Selected Work when the piece is in it, else its medium.
+            if (!inView(piece, nextView)) nextView = piece.medium;
             if (nextSubject && !piece.subjects.includes(nextSubject)) nextSubject = null;
         }
 
@@ -160,9 +164,11 @@ export default function ArtMasonryGrid({
         if (urlRead) document.documentElement.classList.remove('art-view-pending');
     }, [urlRead]);
 
-    // Stay in sync with browser back/forward navigation
     useEffect(() => {
         const onHashChange = () => {
+            // Other in-page links, like "Skip to content", aren't views.
+            const hash = window.location.hash.slice(1);
+            if (hash && !views.some((v) => v.slug === hash)) return;
             const nextView = viewFromHash();
             setView(nextView);
             setSubject((current) => keptSubject(nextView, current));
@@ -195,7 +201,7 @@ export default function ArtMasonryGrid({
     return (
         <div data-art-grid className="flex flex-col gap-4 lg:contents">
             {/* Filter nav */}
-            <nav ref={navRef} aria-label="Art categories" className="site-inset flex flex-col gap-y-3 lg:col-start-2">
+            <nav ref={navRef} aria-label="Art filters" className="site-inset flex flex-col gap-y-3 lg:col-start-2">
                 <ScrollRow activeKey={view}>
                     {views.map((v) => (
                         <a
@@ -215,7 +221,7 @@ export default function ArtMasonryGrid({
                     ))}
                 </ScrollRow>
                 {subjectCounts.length > 0 && (
-                    <ScrollRow activeKey={subject} label="Subjects">
+                    <ScrollRow activeKey={subject} label="Categories">
                         {subjectCounts.map(({ option, count }) => {
                             const pressed = subject === option.key;
                             return (
@@ -227,7 +233,7 @@ export default function ArtMasonryGrid({
                                     className={`${FILTER_TEXT} cursor-pointer ${pressed ? 'font-semibold' : 'text-ink-muted'}`}
                                 >
                                     <span className={pressed ? 'underline underline-offset-2' : undefined}>{option.label}</span>
-                                    <span aria-hidden="true" className="ml-[0.3em] font-normal tabular-nums text-ink-faint">
+                                    <span aria-hidden="true" className="ml-[0.3em] font-normal tabular-nums text-ink-muted">
                                         {pressed ? '×' : count}
                                     </span>
                                 </button>
@@ -285,27 +291,32 @@ export default function ArtMasonryGrid({
     );
 }
 
-/**
- * One line of filters. Below lg it scrolls sideways out to the screen edges instead of
- * wrapping, with a fade on whichever side has more, and keeps the chosen one in view.
- */
+/** One row of filters that scrolls instead of wrapping, keeping the chosen one in view. */
 function ScrollRow({ activeKey, label, children }: { activeKey: string | null; label?: string; children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
     const [more, setMore] = useState({ left: false, right: false });
 
+    const update = () => {
+        const row = ref.current;
+        if (!row) return;
+        const left = row.scrollLeft > 1;
+        const right = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+        setMore((current) => (current.left === left && current.right === right ? current : { left, right }));
+    };
+    const updateRef = useRef(update);
+    updateRef.current = update;
+
+    // The row's own box never resizes when its options change, so every render re-measures.
+    useEffect(() => updateRef.current());
+
     useEffect(() => {
         const row = ref.current!;
-        const update = () =>
-            setMore({
-                left: row.scrollLeft > 1,
-                right: row.scrollLeft + row.clientWidth < row.scrollWidth - 1,
-            });
-        update();
-        row.addEventListener('scroll', update, { passive: true });
-        const observer = new ResizeObserver(update);
+        const onChange = () => updateRef.current();
+        row.addEventListener('scroll', onChange, { passive: true });
+        const observer = new ResizeObserver(onChange);
         observer.observe(row);
         return () => {
-            row.removeEventListener('scroll', update);
+            row.removeEventListener('scroll', onChange);
             observer.disconnect();
         };
     }, []);
@@ -315,11 +326,12 @@ function ScrollRow({ activeKey, label, children }: { activeKey: string | null; l
             const row = ref.current;
             const active = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
             if (!row || !active) return;
-            const inset = parseFloat(getComputedStyle(row).paddingLeft);
-            const start = active.offsetLeft - inset;
-            const end = active.offsetLeft + active.offsetWidth + inset - row.clientWidth;
+            const margin = parseFloat(getComputedStyle(row).scrollPaddingLeft) || 0;
+            const start = active.offsetLeft - margin;
+            const end = active.offsetLeft + active.offsetWidth + margin - row.clientWidth;
             if (row.scrollLeft > start) row.scrollTo({ left: start });
             else if (row.scrollLeft < end) row.scrollTo({ left: end });
+            updateRef.current();
         };
         reveal();
         // Measured again once the web font lands, since it widens the labels.
@@ -335,9 +347,11 @@ function ScrollRow({ activeKey, label, children }: { activeKey: string | null; l
             ref={ref}
             role={label ? 'group' : undefined}
             aria-label={label}
+            // Keyboard focus would otherwise leave an option under the fade.
+            onFocus={(e) => e.target.scrollIntoView({ inline: 'nearest', block: 'nearest' })}
             // Padding and the matching negative margins keep the links' enlarged tap
             // targets from being clipped by the scroll box.
-            className="relative -mx-(--site-gutter) -my-1.5 flex flex-nowrap gap-x-3 overflow-x-auto px-(--site-gutter) py-1.5 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+            className="relative -mx-(--site-gutter) -my-1.5 flex scroll-px-[calc(var(--site-gutter)+2rem)] flex-nowrap gap-x-3 overflow-x-auto px-(--site-gutter) py-1.5 [scrollbar-width:none] lg:mx-0 lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
             style={more.left || more.right ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         >
             {children}

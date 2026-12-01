@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ART_PROJECTS } from "../../config/art";
-import { guessDate, type DateSource } from "./fileDate";
+import { isProjectSubject, withTitle } from "../../config/art";
+import {
+    button,
+    CategoryChips,
+    chip,
+    field,
+    moveItem,
+    plural,
+    post,
+    postJson,
+    primaryButton,
+    toggleIn,
+    type Option,
+} from "./ui";
+import Uploader from "./Uploader";
 
 export interface StudioPiece {
     key: string;
@@ -17,11 +30,6 @@ export interface StudioPiece {
     /** Alt text the site generates when none is written, before any title. */
     generatedAlt: string;
     published?: string;
-}
-
-interface Option {
-    key: string;
-    label: string;
 }
 
 interface Props {
@@ -63,17 +71,6 @@ interface Flash {
 // note stays up for any load within this window instead of only the first.
 const FLASH_LIFETIME = 15_000;
 
-interface QueuedUpload {
-    id: number;
-    file: File;
-    preview: string;
-    medium: string;
-    date: string;
-    dateSource: DateSource | "you";
-    title: string;
-    subjects: string[];
-}
-
 interface TrashItem {
     id: string;
     key: string;
@@ -83,63 +80,27 @@ interface TrashItem {
 
 const DRAFT_KEY = "art-studio:draft";
 const FLASH_KEY = "art-studio:flash";
-const MEDIUM_KEY = "art-studio:medium";
-// The studio endpoints refuse changes without this header.
-const STUDIO_HEADERS = { "X-Art-Studio": "1" };
-const UPLOADABLE = /\.(png|jpe?g|webp|tiff?)$/i;
-
-const DATE_SOURCE: Record<QueuedUpload["dateSource"], string> = {
-    name: "date from the file name",
-    photo: "date the photo was taken",
-    saved: "date the file was last saved; check it",
-    you: "date you set",
-};
 
 const fileName = (key: string) => key.split("/")[1];
 const cardId = (key: string) => `piece-${key.replace(/[^\w-]/g, "-")}`;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-/** Matches generatedAlt in utils/artPiece.ts. */
-const altWithTitle = (generated: string, title: string) =>
-    title.trim()
-        ? `${title.trim()}, ${generated[0].toLowerCase()}${generated.slice(1)}`
-        : generated;
-
-/** What the server turns each kind of file into. */
-const conversion = (file: File) =>
-    /\.(png|tiff?)$/i.test(file.name)
-        ? "lossless WebP"
-        : /\.webp$/i.test(file.name)
-          ? "WebP"
-          : "WebP, quality 90";
-
-async function post(path: string, init: RequestInit) {
-    const res = await fetch(path, {
-        method: "POST",
-        ...init,
-        headers: { ...STUDIO_HEADERS, ...init.headers },
-    });
-    const result = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(result.error ?? res.statusText);
-    return result;
-}
-
-const postJson = (path: string, body: unknown) =>
-    post(path, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 /**
  * Runs a change, then reloads to show what's on disk. The note is stored first because
  * the dev server reloads this page on its own when files change, often before the reply.
  */
 async function changeThenReload(flash: Flash, request: () => Promise<unknown>) {
-    sessionStorage.setItem(FLASH_KEY, JSON.stringify({ ...flash, at: Date.now() }));
+    const note = () =>
+        sessionStorage.setItem(FLASH_KEY, JSON.stringify({ ...flash, at: Date.now() }));
+    note();
     try {
         await request();
     } catch (error) {
         sessionStorage.removeItem(FLASH_KEY);
         throw error;
     }
+    // Stamped again: a long upload can outlast FLASH_LIFETIME.
+    note();
     location.reload();
 }
 
@@ -199,14 +160,6 @@ function restoreDraft(saved: Draft): Draft {
         return saved;
     }
 }
-
-const button =
-    "rounded-md px-3 py-1.5 text-sm font-medium disabled:cursor-default disabled:opacity-40";
-const primaryButton = `${button} bg-neutral-900 text-white hover:bg-neutral-700`;
-const chip = "rounded-full border px-2.5 py-0.5 text-xs";
-const chipOn = "border-neutral-900 bg-neutral-900 text-white";
-const field =
-    "rounded-md border border-neutral-300 px-2 py-1.5 text-sm text-neutral-900 placeholder:text-neutral-400";
 
 const UNTAGGED = "untagged";
 
@@ -319,15 +272,18 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
                 { ...draft.pieces[key], published: byKey.get(key)?.published },
             ]),
         );
+        // Cleared before posting, since the dev server's reload often comes before the reply.
+        const stored = localStorage.getItem(DRAFT_KEY);
+        localStorage.removeItem(DRAFT_KEY);
         try {
-            await changeThenReload({ text: `Saved ${plural(changes, "change")}.` }, async () => {
-                await postJson("/__studio/save", {
+            await changeThenReload({ text: `Saved ${plural(changes, "change")}.` }, () =>
+                postJson("/__studio/save", {
                     pieces: changed,
                     ...(orderChanged ? { selected: draft.selected } : {}),
-                });
-                localStorage.removeItem(DRAFT_KEY);
-            });
+                }),
+            );
         } catch (error) {
+            if (stored !== null) localStorage.setItem(DRAFT_KEY, stored);
             fail(error);
         }
     };
@@ -411,13 +367,7 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
         }));
 
     const moveSelected = (from: number, to: number) =>
-        setDraft((d) => {
-            if (to < 0 || to >= d.selected.length || from === to) return d;
-            const list = [...d.selected];
-            const [item] = list.splice(from, 1);
-            list.splice(to, 0, item);
-            return { ...d, selected: list };
-        });
+        setDraft((d) => ({ ...d, selected: moveItem(d.selected, from, to) }));
 
     const updatePiece = (key: string, change: (entry: Entry) => Partial<Entry>) =>
         setDraft((d) => ({
@@ -701,7 +651,13 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
 
             <RecentlyDeleted onRestore={restore} />
 
-            {preview && <Preview piece={preview} onClose={() => setPreview(null)} />}
+            {preview && (
+                <Preview
+                    piece={preview}
+                    entry={draft.pieces[preview.key]}
+                    onClose={() => setPreview(null)}
+                />
+            )}
         </div>
     );
 }
@@ -736,41 +692,6 @@ function Notice({
         </div>
     );
 }
-
-function CategoryChips({
-    options,
-    value,
-    onToggle,
-    label,
-}: {
-    options: Option[];
-    value: string[];
-    onToggle: (key: string) => void;
-    label: string;
-}) {
-    return (
-        <div role="group" aria-label={label} className="flex flex-wrap gap-1">
-            {options.map((s) => {
-                const on = value.includes(s.key);
-                return (
-                    <button
-                        key={s.key}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => onToggle(s.key)}
-                        className={`${chip} ${on ? chipOn : "border-neutral-300 text-neutral-600"}`}>
-                        {s.label}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
-
-const isProject = (subject: string) => (ART_PROJECTS.subjects as string[]).includes(subject);
-
-const toggleIn = (list: string[], key: string) =>
-    list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 
 function FilterGroup({
     label,
@@ -869,7 +790,7 @@ function PieceCard({
                     className="flex h-full w-full cursor-zoom-in items-center justify-center">
                     <img
                         src={piece.thumb}
-                        alt={entry.alt || altWithTitle(piece.generatedAlt, entry.title)}
+                        alt={entry.alt || withTitle(entry.title, piece.generatedAlt)}
                         loading="lazy"
                         className="max-h-full max-w-full object-contain"
                     />
@@ -915,7 +836,7 @@ function PieceCard({
                         <span className="text-xs text-neutral-400">shows under Other</span>
                     )}
                 </div>
-                {(entry.subjects.some(isProject) || entry.story) && (
+                {(entry.subjects.some(isProjectSubject) || entry.story) && (
                     <label className="flex flex-col gap-1 text-xs text-neutral-500">
                         Story, shown under the caption
                         <textarea
@@ -927,7 +848,7 @@ function PieceCard({
                         />
                     </label>
                 )}
-                {(entry.subjects.some(isProject) || entry.prep.length > 0) && (
+                {(entry.subjects.some(isProjectSubject) || entry.prep.length > 0) && (
                     <PrepEditor
                         items={entry.prep}
                         thumbs={Object.fromEntries(piece.prep.map((p) => [p.file, p.thumb]))}
@@ -941,7 +862,7 @@ function PieceCard({
                     <textarea
                         rows={2}
                         value={entry.alt}
-                        placeholder={altWithTitle(piece.generatedAlt, entry.title)}
+                        placeholder={withTitle(entry.title, piece.generatedAlt)}
                         onChange={(e) => onChange(() => ({ alt: e.target.value }))}
                         className={`${field} resize-y`}
                     />
@@ -971,12 +892,7 @@ function PrepEditor({
     onAdd: (files: File[]) => void;
     onRemove: (file: string) => void;
 }) {
-    const move = (from: number, to: number) => {
-        const list = [...items];
-        const [item] = list.splice(from, 1);
-        list.splice(to, 0, item);
-        onChange(list);
-    };
+    const move = (from: number, to: number) => onChange(moveItem(items, from, to));
     return (
         <div className="flex flex-col gap-1.5 text-xs text-neutral-500">
             <span>Prep work, shown beside the piece in the viewer</span>
@@ -1052,7 +968,15 @@ function PrepEditor({
     );
 }
 
-function Preview({ piece, onClose }: { piece: StudioPiece; onClose: () => void }) {
+function Preview({
+    piece,
+    entry,
+    onClose,
+}: {
+    piece: StudioPiece;
+    entry: Entry;
+    onClose: () => void;
+}) {
     const closeRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
         closeRef.current?.focus();
@@ -1069,7 +993,7 @@ function Preview({ piece, onClose }: { piece: StudioPiece; onClose: () => void }
             className="fixed inset-0 z-30 flex cursor-zoom-out flex-col items-center justify-center gap-3 bg-black/85 p-6">
             <img
                 src={piece.full}
-                alt={piece.alt || altWithTitle(piece.generatedAlt, piece.title)}
+                alt={entry.alt || withTitle(entry.title, piece.generatedAlt)}
                 className="min-h-0 max-w-full flex-1 object-contain"
             />
             <span className="font-mono text-xs text-white/70">{piece.key}</span>
@@ -1217,277 +1141,6 @@ function RecentlyDeleted({ onRestore }: { onRestore: (item: TrashItem) => void }
                     </li>
                 ))}
             </ul>
-        </section>
-    );
-}
-
-function Uploader({
-    media,
-    subjects,
-    onUpload,
-}: {
-    media: Option[];
-    subjects: Option[];
-    /** Sends the upload, then reloads; rejects if the server refuses it. */
-    onUpload: (send: () => Promise<{ keys: string[] }>, count: number) => Promise<void>;
-}) {
-    const [queue, setQueue] = useState<QueuedUpload[]>([]);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
-    const [dragging, setDragging] = useState(false);
-    const [skipped, setSkipped] = useState<string[]>([]);
-    const nextId = useRef(0);
-    const sectionRef = useRef<HTMLElement>(null);
-
-    const add = async (files: FileList | null) => {
-        const medium = localStorage.getItem(MEDIUM_KEY) ?? "";
-        const all = Array.from(files ?? []);
-        setSkipped(all.filter((file) => !UPLOADABLE.test(file.name)).map((file) => file.name));
-        const items = await Promise.all(
-            all
-                .filter((file) => UPLOADABLE.test(file.name))
-                .map(async (file) => {
-                    const { date, source } = await guessDate(file);
-                    return {
-                        id: nextId.current++,
-                        file,
-                        preview: URL.createObjectURL(file),
-                        medium,
-                        date,
-                        dateSource: source,
-                        title: "",
-                        subjects: [] as string[],
-                    };
-                }),
-        );
-        setQueue((q) => [...q, ...items]);
-        sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    const addRef = useRef(add);
-    addRef.current = add;
-
-    // Files dropped anywhere on the page land here, instead of the browser opening them.
-    useEffect(() => {
-        let depth = 0;
-        const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
-        const enter = (e: DragEvent) => {
-            if (!hasFiles(e)) return;
-            depth += 1;
-            setDragging(true);
-        };
-        const leave = (e: DragEvent) => {
-            if (!hasFiles(e)) return;
-            depth = Math.max(0, depth - 1);
-            if (depth === 0) setDragging(false);
-        };
-        const over = (e: DragEvent) => {
-            if (hasFiles(e)) e.preventDefault();
-        };
-        const drop = (e: DragEvent) => {
-            if (!hasFiles(e)) return;
-            e.preventDefault();
-            depth = 0;
-            setDragging(false);
-            addRef.current(e.dataTransfer!.files);
-        };
-        window.addEventListener("dragenter", enter);
-        window.addEventListener("dragleave", leave);
-        window.addEventListener("dragover", over);
-        window.addEventListener("drop", drop);
-        return () => {
-            window.removeEventListener("dragenter", enter);
-            window.removeEventListener("dragleave", leave);
-            window.removeEventListener("dragover", over);
-            window.removeEventListener("drop", drop);
-        };
-    }, []);
-
-    const update = (
-        id: number,
-        change: Partial<QueuedUpload> | ((item: QueuedUpload) => Partial<QueuedUpload>),
-    ) =>
-        setQueue((q) =>
-            q.map((item) =>
-                item.id === id
-                    ? { ...item, ...(typeof change === "function" ? change(item) : change) }
-                    : item,
-            ),
-        );
-    const remove = (item: QueuedUpload) => {
-        URL.revokeObjectURL(item.preview);
-        setQueue((q) => q.filter((other) => other.id !== item.id));
-    };
-
-    const upload = async () => {
-        setBusy(true);
-        setError("");
-        const form = new FormData();
-        form.append(
-            "meta",
-            JSON.stringify(
-                queue.map(({ medium, date, title, subjects }) => ({
-                    medium,
-                    date,
-                    title,
-                    subjects,
-                })),
-            ),
-        );
-        queue.forEach(({ file }) => form.append("files", file));
-        try {
-            await onUpload(() => post("/__studio/upload", { body: form }), queue.length);
-        } catch (e) {
-            setError((e as Error).message);
-            setBusy(false);
-        }
-    };
-
-    const missingMedium = queue.some((item) => !item.medium);
-    const missingDate = queue.some((item) => !item.date);
-
-    return (
-        <section ref={sectionRef} className="flex scroll-mt-24 flex-col gap-3">
-            <h2 className="font-semibold">Add artwork</h2>
-            {dragging && (
-                <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center border-4 border-dashed border-neutral-900/50 bg-white/70 text-lg font-semibold">
-                    Drop to add artwork
-                </div>
-            )}
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-neutral-300 px-4 py-5 text-center text-sm text-neutral-500 hover:border-neutral-400">
-                <span className="font-medium text-neutral-800">
-                    Drop images anywhere on this page, or click to choose
-                </span>
-                <span>
-                    PNG, JPEG, WebP or TIFF. Each is converted to WebP and named by the date it was
-                    made, read from the file.
-                </span>
-                <input
-                    type="file"
-                    multiple
-                    accept="image/png,image/jpeg,image/webp,image/tiff"
-                    className="sr-only"
-                    onChange={(e) => {
-                        add(e.target.files);
-                        e.target.value = "";
-                    }}
-                />
-            </label>
-
-            {skipped.length > 0 && (
-                <p className="text-sm text-red-700">
-                    Skipped {skipped.join(", ")}: only PNG, JPEG, WebP and TIFF can be added. Export
-                    iPhone HEIC photos as JPEG first.
-                </p>
-            )}
-
-            {queue.length > 0 && (
-                <div className="flex flex-col gap-3 rounded-lg bg-white p-3 ring-1 ring-black/5">
-                    {queue.map((item) => (
-                        <div
-                            key={item.id}
-                            className="flex flex-col gap-2 border-b border-neutral-100 pb-3">
-                            <div className="flex flex-wrap items-center gap-3">
-                                <img
-                                    src={item.preview}
-                                    alt=""
-                                    // Browsers other than Safari can't preview TIFF.
-                                    onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-                                    className="h-14 w-14 rounded bg-neutral-200 object-cover"
-                                />
-                                <div className="flex min-w-0 flex-1 flex-col">
-                                    <span className="truncate text-sm">{item.file.name}</span>
-                                    <span className="text-xs text-neutral-500">
-                                        Becomes {conversion(item.file)} ·{" "}
-                                        {DATE_SOURCE[item.dateSource]}
-                                    </span>
-                                </div>
-                                <select
-                                    value={item.medium}
-                                    onChange={(e) => {
-                                        localStorage.setItem(MEDIUM_KEY, e.target.value);
-                                        update(item.id, { medium: e.target.value });
-                                    }}
-                                    aria-label={`Medium for ${item.file.name}`}
-                                    className={`${field} py-1 ${item.medium ? "" : "border-red-400"}`}>
-                                    <option value="">Medium…</option>
-                                    {media.map((m) => (
-                                        <option key={m.key} value={m.key}>
-                                            {m.label}
-                                        </option>
-                                    ))}
-                                </select>
-                                <input
-                                    type="date"
-                                    value={item.date}
-                                    onChange={(e) =>
-                                        update(item.id, { date: e.target.value, dateSource: "you" })
-                                    }
-                                    aria-label={`Date made for ${item.file.name}`}
-                                    className={`${field} py-1 ${item.date ? "" : "border-red-400"}`}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => remove(item)}
-                                    aria-label={`Remove ${item.file.name}`}
-                                    className="px-2 text-neutral-500">
-                                    ×
-                                </button>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 sm:pl-[4.25rem]">
-                                <input
-                                    type="text"
-                                    value={item.title}
-                                    placeholder="Title (optional)"
-                                    onChange={(e) => update(item.id, { title: e.target.value })}
-                                    aria-label={`Title for ${item.file.name}`}
-                                    className={`${field} w-56 py-1 italic placeholder:not-italic`}
-                                />
-                                <CategoryChips
-                                    label={`Categories for ${item.file.name}`}
-                                    options={subjects}
-                                    value={item.subjects}
-                                    onToggle={(key) =>
-                                        update(item.id, (current) => ({
-                                            subjects: toggleIn(current.subjects, key),
-                                        }))
-                                    }
-                                />
-                            </div>
-                        </div>
-                    ))}
-                    <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-                        {error ? (
-                            <span className="text-sm text-red-700">{error}</span>
-                        ) : (
-                            (missingMedium || missingDate) && (
-                                <span className="text-sm text-neutral-500">
-                                    {missingMedium
-                                        ? "Pick a medium for each file."
-                                        : "Set a date for each file."}
-                                </span>
-                            )
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                queue.forEach((item) => URL.revokeObjectURL(item.preview));
-                                setQueue([]);
-                                setError("");
-                            }}
-                            disabled={busy}
-                            className={`${button} text-neutral-700 hover:bg-neutral-200`}>
-                            Clear
-                        </button>
-                        <button
-                            type="button"
-                            onClick={upload}
-                            disabled={missingMedium || missingDate || busy}
-                            className={primaryButton}>
-                            {busy ? "Uploading…" : `Upload ${queue.length}`}
-                        </button>
-                    </div>
-                </div>
-            )}
         </section>
     );
 }

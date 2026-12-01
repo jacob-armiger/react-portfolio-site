@@ -14,11 +14,11 @@ const entries: ArtGridEntry[] = await Promise.all(
         // Wide pieces can fill a whole row, past what the 560px preview covers.
         const large = await getImage({ src: img, format: "webp", width: 1120 });
         const prep = await Promise.all(
-            piece.prep.map(async (p, i) => ({
+            piece.prep.map(async (p) => ({
                 src: originalUrl(p.image),
                 previewSrc: (await getImage({ src: p.image, format: "webp", width: 560 })).src,
                 alt: p.alt,
-                label: p.label ?? `Prep ${i + 1}`,
+                label: p.name,
             })),
         );
         return {
@@ -45,10 +45,13 @@ const entries: ArtGridEntry[] = await Promise.all(
         html.art-view-pending [data-art-grid] { visibility: hidden; }
     </style>
     <script slot="head" is:inline>
-        if (location.hash.length > 1 || new URLSearchParams(location.search).has("piece")) {
-            document.documentElement.classList.add("art-view-pending");
-            // Never leave the art hidden if the grid fails to start.
-            setTimeout(() => document.documentElement.classList.remove("art-view-pending"), 4000);
+        {
+            const params = new URLSearchParams(location.search);
+            if (location.hash.length > 1 || params.has("piece") || params.has("subject")) {
+                document.documentElement.classList.add("art-view-pending");
+                // Never leave the art hidden if the grid fails to start.
+                setTimeout(() => document.documentElement.classList.remove("art-view-pending"), 4000);
+            }
         }
     </script>
     <!-- No .site-main: the grid runs edge-to-edge. The heading takes the gutter on its

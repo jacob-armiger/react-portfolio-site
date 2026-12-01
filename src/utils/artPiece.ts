@@ -1,5 +1,14 @@
 import type { ImageMetadata } from "astro";
-import { ART_MEDIA, ART_PROJECTS, ART_SUBJECTS, type ArtData, type ArtMedium, type ArtSubject } from "../config/art";
+import {
+    ART_MEDIA,
+    ART_PROJECTS,
+    ART_SUBJECTS,
+    isProjectSubject,
+    withTitle,
+    type ArtData,
+    type ArtMedium,
+    type ArtSubject,
+} from "../config/art";
 import artJson from "../config/art.json";
 
 const ART_DATA: ArtData = artJson;
@@ -31,6 +40,8 @@ for (const [path, image] of Object.entries(prepImages)) {
 export interface ArtPrep {
     file: string;
     label?: string;
+    /** The label, or "Prep 2" by position when there isn't one. */
+    name: string;
     image: ImageMetadata;
     alt: string;
 }
@@ -75,8 +86,7 @@ function parseDate(date: string) {
 export function generatedAlt(medium: ArtMedium, date: string, title?: string) {
     const kind = ART_MEDIA[medium].singular;
     const made = parseDate(date);
-    const base = made ? `${kind} from ${made.long}` : kind;
-    return title ? `${title}, ${base[0].toLowerCase()}${base.slice(1)}` : base;
+    return withTitle(title, made ? `${kind} from ${made.long}` : kind);
 }
 
 /** Every artwork file, joined with art.json; see artDataProblems for what it doesn't check. */
@@ -95,7 +105,7 @@ export function listArtPieces(): ArtPiece[] {
             .filter((file) => !listed.some((p) => p.file === file))
             .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
             .map((file) => ({ file, label: undefined }));
-        const name = info.title ?? generatedAlt(medium, date).replace(/^./, (c) => c.toLowerCase());
+        const pieceName = info.title ?? generatedAlt(medium, date).replace(/^./, (c) => c.toLowerCase());
         return {
             key,
             image,
@@ -105,12 +115,10 @@ export function listArtPieces(): ArtPiece[] {
             date,
             alt: info.alt ?? generatedAlt(medium, date, info.title),
             story: info.story,
-            prep: [...listed, ...unlisted].map(({ file, label }) => ({
-                file,
-                label,
-                image: prepFiles.get(file)!,
-                alt: `${label ?? "Prep work"} for ${name}`,
-            })),
+            prep: [...listed, ...unlisted].map(({ file, label }, i) => {
+                const name = label ?? `Prep ${i + 1}`;
+                return { file, label, name, image: prepFiles.get(file)!, alt: `${name} for ${pieceName}` };
+            }),
             slug: `${toSlug(medium)}-${stem}`,
             selected: selected === -1 ? null : selected,
             published: info.published,
@@ -185,7 +193,6 @@ export interface ArtFilterOption {
     label: string;
 }
 
-const isProject = (subject: ArtSubject) => ART_PROJECTS.subjects.includes(subject);
 
 export const ART_FILTERS: { media: ArtFilterOption[]; subjects: ArtFilterOption[]; projects: ArtFilterOption } = {
     media: Object.entries(ART_MEDIA).map(([key, m]) => ({ key, slug: toSlug(key), label: m.short })),
@@ -193,7 +200,7 @@ export const ART_FILTERS: { media: ArtFilterOption[]; subjects: ArtFilterOption[
         ...Object.entries(ART_SUBJECTS).map(([key, s]) => ({ key, slug: toSlug(key), label: s.label })),
         { key: OTHER, slug: OTHER, label: "Other" },
     ],
-    projects: { key: "projects", slug: ART_PROJECTS.slug, label: ART_PROJECTS.label },
+    projects: { key: ART_PROJECTS.key, slug: ART_PROJECTS.slug, label: ART_PROJECTS.label },
 };
 
 export interface ArtCaptionPart {
@@ -230,7 +237,7 @@ export function artGridData(piece: ArtPiece) {
         alt: piece.alt,
         caption,
         /** In Illustration & Commissions. */
-        project: piece.subjects.some(isProject),
+        project: piece.subjects.some(isProjectSubject),
     };
 }
 

@@ -9,10 +9,10 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
-import { ART_MEDIA, ART_SUBJECTS } from "../../config/art";
+import { ART_MEDIA, ART_SUBJECTS, type ArtData, type ArtEntry } from "../../config/art";
 import { formatArtJson } from "./format";
 
-const PIECE_KEY = /^([A-Za-z]+)\/[\w.-]+\.(png|jpe?g|webp)$/;
+const PIECE_FILE = /\.(png|jpe?g|webp)$/i;
 const PREP_FILE = /^[\w.-]+\.(png|jpe?g|webp)$/;
 const INPUT_FORMATS = new Set(["png", "jpeg", "webp", "tiff"]);
 // Long edge of a stored original: past what the zoom viewer shows, short of camera-sensor sizes.
@@ -37,16 +37,6 @@ interface DevServer {
         use(path: string, handler: (req: IncomingMessage, res: ServerResponse) => void): void;
     };
 }
-
-type ArtEntry = {
-    title?: string;
-    subjects?: string[];
-    alt?: string;
-    story?: string;
-    prep?: { file: string; label?: string }[];
-    published?: string;
-};
-type ArtData = { selected: string[]; pieces: Record<string, ArtEntry> };
 
 interface TrashItem {
     /** The file's name inside .art-trash. */
@@ -108,6 +98,12 @@ async function handle(studio: Studio, req: IncomingMessage, res: ServerResponse)
             error: "The studio only accepts requests from its own page on this computer.",
         });
     if (!LOOPBACK.has(req.socket.remoteAddress ?? "")) return forbidden();
+    // Vite's dev CORS lets any other localhost page read replies and send custom headers.
+    const site = req.headers["sec-fetch-site"];
+    const origin = req.headers.origin;
+    if ((site && site !== "same-origin") || (origin && origin !== `http://${req.headers.host}`)) {
+        return forbidden();
+    }
     const url = new URL(`http://studio${req.url}`);
 
     // Reads only; another site can neither see the JSON nor do anything with a thumbnail.
@@ -154,6 +150,10 @@ function send(res: ServerResponse, status: number, body: unknown) {
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(body));
 }
+
+const ignoreMissing = (error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+};
 
 const exists = (file: string) =>
     fs.stat(file).then(
@@ -211,9 +211,17 @@ function artEntry(label: string, raw: any): ArtEntry | null {
     return Object.keys(entry).length > 0 ? entry : null;
 }
 
+/** Drops categories since removed from ART_SUBJECTS, which artEntry would refuse. */
+const withKnownSubjects = (entry: ArtEntry): ArtEntry => ({
+    ...entry,
+    subjects: entry.subjects?.filter((s) => Object.hasOwn(ART_SUBJECTS, s)),
+});
+
+const stem = (file: string) => file.replace(/\.[^.]+$/, "");
+
 /** "2026-11-30", or the next "-N" after any piece already on that day (an unsuffixed one counts as 1). */
 async function freeStem(dir: string, date: string) {
-    const stems = (await fs.readdir(dir)).map((file) => file.replace(/\.[^.]+$/, ""));
+    const stems = (await fs.readdir(dir)).map(stem);
     const sameDay = stems
         .filter((stem) => stem === date || stem.startsWith(`${date}-`))
         .map((stem) => (stem === date ? 1 : Number(stem.slice(date.length + 1)) || 1));
@@ -261,8 +269,17 @@ class Studio {
     private trashFile = (name: string) => path.join(this.root, TRASH_DIR, name);
 
     private async isPiece(key: unknown): Promise<boolean> {
-        const match = typeof key === "string" ? key.match(PIECE_KEY) : null;
-        return !!match && match[1] in ART_MEDIA && (await exists(this.asset(key as string)));
+        if (typeof key !== "string") return false;
+        const parts = key.split("/");
+        if (parts.length !== 2) return false;
+        const [medium, file] = parts;
+        return (
+            Object.hasOwn(ART_MEDIA, medium) &&
+            !file.includes("\\") &&
+            !file.startsWith(".") &&
+            PIECE_FILE.test(file) &&
+            (await exists(this.asset(key)))
+        );
     }
 
     private async read(): Promise<ArtData> {
@@ -271,19 +288,17 @@ class Studio {
 
     /** Writes art.json sorted, leaving out missing files and unknown categories so the build never trips on them. */
     private async write({ selected, pieces }: ArtData) {
-        const known = Object.keys(ART_SUBJECTS);
         const kept: ArtData = { selected: [], pieces: {} };
         for (const key of selected) {
             if (!kept.selected.includes(key) && (await this.isPiece(key))) kept.selected.push(key);
         }
         for (const key of Object.keys(pieces).sort()) {
             if (!(await this.isPiece(key))) continue;
-            const subjects = pieces[key].subjects?.filter((s) => known.includes(s));
             const prep = [];
             for (const item of pieces[key].prep ?? []) {
                 if (await exists(path.join(this.prepDir(key), item.file))) prep.push(item);
             }
-            const entry = artEntry(key, { ...pieces[key], subjects, prep });
+            const entry = artEntry(key, { ...withKnownSubjects(pieces[key]), prep });
             if (entry) kept.pieces[key] = entry;
         }
         await fs.writeFile(path.join(this.root, ART_JSON), formatArtJson(kept));
@@ -297,7 +312,7 @@ class Studio {
         }
         const data = await this.read();
         for (const [key, raw] of Object.entries(changes)) {
-            if (!(await this.isPiece(key))) continue;
+            if (!(await this.isPiece(key))) throw new BadRequest(`No artwork at ${key}.`);
             const entry = artEntry(key, raw);
             if (entry) data.pieces[key] = entry;
             else delete data.pieces[key];
@@ -326,7 +341,9 @@ class Studio {
         const ready: { medium: string; date: string; webp: Buffer; entry: ArtEntry | null }[] = [];
         for (const [i, file] of files.entries()) {
             const { medium, date, title, subjects } = meta[i];
-            if (!(medium in ART_MEDIA)) throw new BadRequest(`Pick a medium for ${file.name}.`);
+            if (!Object.hasOwn(ART_MEDIA, medium)) {
+                throw new BadRequest(`Pick a medium for ${file.name}.`);
+            }
             if (!isDate(date)) throw new BadRequest(`Bad date for ${file.name}.`);
             const entry = artEntry(file.name, { title, subjects });
             ready.push({ medium, date, webp: await toWebp(file), entry });
@@ -391,7 +408,7 @@ class Studio {
         const id = `${Date.now()}-${key.replace("/", "-")}`;
         await fs.mkdir(path.join(this.root, TRASH_DIR), { recursive: true });
         await fs.rename(this.asset(key), this.trashFile(id));
-        await fs.rename(this.prepDir(key), this.trashFile(`${id}.prep`)).catch(() => {});
+        await fs.rename(this.prepDir(key), this.trashFile(`${id}.prep`)).catch(ignoreMissing);
         await this.writeTrash([
             {
                 id,
@@ -411,21 +428,24 @@ class Studio {
         const items = await this.readTrash();
         const item = items.find((i) => i.id === input?.id);
         if (!item) throw new BadRequest("That piece isn't in the trash anymore.");
-        if (await exists(this.asset(item.key))) {
-            throw new BadRequest(`There's already a file at ${item.key}.`);
+        const taken = await fs.readdir(path.dirname(this.asset(item.key)));
+        const clash = taken.find((file) => stem(file) === stem(path.basename(item.key)));
+        if (clash) {
+            throw new BadRequest(
+                `Can't restore ${item.key}: ${path.dirname(item.key)}/${clash} has the same name.`,
+            );
+        }
+        const prepDir = this.prepDir(item.key);
+        if (await fs.stat(prepDir).catch(() => null)) {
+            throw new BadRequest(
+                `Can't restore ${item.key}: ${path.relative(this.root, prepDir)} already exists.`,
+            );
         }
 
-        // Categories removed from the vocabulary since the delete are dropped.
-        const known = Object.keys(ART_SUBJECTS);
-        const entry = item.entry
-            ? artEntry(item.key, {
-                  ...item.entry,
-                  subjects: item.entry.subjects?.filter((s) => known.includes(s)),
-              })
-            : null;
+        const entry = item.entry ? artEntry(item.key, withKnownSubjects(item.entry)) : null;
         await fs.rename(this.trashFile(item.id), this.asset(item.key));
-        await fs.mkdir(path.dirname(this.prepDir(item.key)), { recursive: true });
-        await fs.rename(this.trashFile(`${item.id}.prep`), this.prepDir(item.key)).catch(() => {});
+        await fs.mkdir(path.dirname(prepDir), { recursive: true });
+        await fs.rename(this.trashFile(`${item.id}.prep`), prepDir).catch(ignoreMissing);
 
         const data = await this.read();
         if (entry) data.pieces[item.key] = entry;

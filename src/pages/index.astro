@@ -26,9 +26,9 @@ const selectedWorks = getSelectedWork().map(({ image, alt }) => {
 });
 
 // Splits the pieces into columns that end as level as possible, keeping the
-// sequence within each column. Every split is tried (3^n), skipping any that can't
-// beat the best so far, which gives the same result as trying them all. A piece's
-// height per unit of column width is 1 / ratio; gap is the column gap in the same units.
+// sequence within each column. Every split (3^n) is tried except those that can't
+// beat the best so far. A piece's height per unit of column width is 1 / ratio;
+// gap is the column gap in the same units.
 const toColumns = (count: number, gap: number) => {
     const heights = selectedWorks.map((work) => 1 / work.aspectRatio);
     // Height still to place from each piece on, gaps included.

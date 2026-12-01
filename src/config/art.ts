@@ -8,7 +8,7 @@
 
 /**
  * Filter row order. Each key is an asset folder; piece links use it as "oil-paintings-2026-05-19".
- * `tag` is the viewer caption's label; `singular` reads in sentences (alt text, feed titles).
+ * `short` labels the filter, `tag` the viewer caption; `singular` reads in sentences (alt text, feed titles).
  */
 export const ART_MEDIA = {
     drawings: { label: "Drawings", short: "Drawings", tag: "Drawing", singular: "Drawing" },
@@ -32,10 +32,17 @@ export type ArtSubject = keyof typeof ART_SUBJECTS;
 
 /** A view on the art page gathering every piece in any of these categories. */
 export const ART_PROJECTS = {
+    key: "projects",
     label: "Illustration & Commissions",
     slug: "illustration-and-commissions",
-    subjects: ["illustrations", "commissions", "advertisements"] as ArtSubject[],
+    subjects: ["illustrations", "commissions", "advertisements"] as string[],
 };
+
+export const isProjectSubject = (subject: string) => ART_PROJECTS.subjects.includes(subject);
+
+/** "Title, drawing from May 3, 2026", or just the description when there's no title. */
+export const withTitle = (title: string | undefined, description: string) =>
+    title?.trim() ? `${title.trim()}, ${description[0].toLowerCase()}${description.slice(1)}` : description;
 
 /** The artwork on the art page's share card. */
 export const ART_SHARE_PIECE = "oilPaintings/2026-05-19.jpeg";
@@ -62,3 +69,5 @@ export interface ArtData {
         }
     >;
 }
+
+export type ArtEntry = ArtData["pieces"][string];

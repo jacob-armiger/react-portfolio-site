@@ -322,28 +322,36 @@ const createModal = ({
     toolbar.append(btnZoomIn, btnZoomOut, btnClose);
   }
 
-  // Top-left, across from the toolbar. Dark fill like the loading indicator,
-  // since wide pieces run underneath it.
+  // The caption and prep panels sit over the artwork, so the fill is dark enough to keep
+  // their light text readable over pale paper.
+  const PANEL_STYLE = `
+    box-sizing: border-box;
+    background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: ${CONTROL_RADIUS};
+    color: rgba(255,255,255,0.78);
+    font-family: var(--font-serif, serif);
+    z-index: 10000;
+  `;
+
+  // What the image may fill before the prep panel claims room on phones.
+  const imageMaxHeight = img.style.maxHeight || '95vh';
+
+  // Top-left, across from the toolbar.
   const caption = captions.some((parts) => parts?.length) ? document.createElement('div') : null;
   if (caption) {
     const toolbarOnTop = isTouchUI || showThumbStrip;
     const buttons = toolbar.children.length;
     const toolbarWidth = buttons * BUTTON_SIZE + (buttons - 1) * TOOLBAR_GAP;
     caption.style.cssText = `
+      ${PANEL_STYLE}
       position: fixed; top: 16px; left: 16px;
       max-width: calc(100vw - 32px - ${toolbarOnTop ? toolbarWidth + 12 : 0}px);
       min-height: 36px;
-      box-sizing: border-box;
       display: flex; flex-wrap: wrap; align-items: center;
       padding: 6px 12px;
-      background: rgba(0,0,0,0.5);
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(255,255,255,0.3);
-      border-radius: ${CONTROL_RADIUS};
-      color: rgba(255,255,255,0.7);
-      font-family: var(--font-serif, serif);
       font-size: 13px; line-height: 1.4;
-      z-index: 10000;
     `;
   }
 
@@ -383,7 +391,11 @@ const createModal = ({
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = part.label;
-      if (part.actionLabel) btn.title = part.actionLabel;
+      if (part.actionLabel) {
+        btn.title = part.actionLabel;
+        // The title never shows on touch, and the button closes the viewer.
+        btn.setAttribute('aria-label', `${part.label}: ${part.actionLabel}`);
+      }
       // Padding grows the tap target; the matching negative margin keeps the line height.
       btn.style.cssText = `
         padding: 8px 0; margin: -8px 0;
@@ -417,45 +429,57 @@ const createModal = ({
   const prepPanel = hasPrep ? document.createElement('div') : null;
   const prepButtons = [];
   let currentStage = 0;
+  const PREP_HEADING_ID = 'image-zoom-prep-heading';
   if (prepPanel) {
     prepPanel.setAttribute('role', 'group');
-    prepPanel.setAttribute('aria-label', 'Prep work');
+    prepPanel.setAttribute('aria-labelledby', PREP_HEADING_ID);
     prepPanel.style.cssText = `
+      ${PANEL_STYLE}
       position: fixed; top: 16px; left: 16px;
       max-width: calc(100vw - 32px);
-      box-sizing: border-box;
       display: flex; flex-direction: column; gap: 6px;
       padding: 8px 10px 6px;
-      background: rgba(0,0,0,0.5);
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(255,255,255,0.3);
-      border-radius: ${CONTROL_RADIUS};
-      color: rgba(255,255,255,0.7);
-      font-family: var(--font-serif, serif);
-      z-index: 10000;
     `;
   }
 
-  // Under the caption on wide screens. Phones have no room beside the artwork, so
-  // there it sits just above the thumbnail strip, where the space is otherwise empty.
+  // Arrow keys switch stages with focus elsewhere, so the change is announced.
+  const stageStatus = document.createElement('div');
+  stageStatus.setAttribute('role', 'status');
+  stageStatus.style.cssText = `
+    position: fixed; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  `;
+
+  // Under the caption on wide screens. Phones have no room beside the artwork, so there
+  // it sits above the thumbnail strip and the image is fitted into the space above it.
   const positionPrepPanel = () => {
     if (!prepPanel) return;
+    const shown = prepPanel.style.display !== 'none';
     if (window.matchMedia('(max-width: 767px)').matches) {
       const strip = thumbStrip?.getBoundingClientRect();
       prepPanel.style.top = 'auto';
       prepPanel.style.bottom = `${strip?.height ? window.innerHeight - strip.top + 8 : 16}px`;
-      return;
+      const reserve = shown ? window.innerHeight - prepPanel.getBoundingClientRect().top + 8 : 0;
+      modal.style.boxSizing = 'border-box';
+      modal.style.paddingBottom = reserve ? `${reserve}px` : '';
+      img.style.maxHeight = reserve ? `${window.innerHeight - reserve - 16}px` : imageMaxHeight;
+    } else {
+      const captionRect = caption?.style.visibility === 'hidden' ? null : caption?.getBoundingClientRect();
+      prepPanel.style.bottom = 'auto';
+      prepPanel.style.top = `${captionRect?.height ? captionRect.bottom + 8 : 16}px`;
+      modal.style.paddingBottom = '';
+      img.style.maxHeight = imageMaxHeight;
     }
-    const captionRect = caption?.style.visibility === 'hidden' ? null : caption?.getBoundingClientRect();
-    prepPanel.style.bottom = 'auto';
-    prepPanel.style.top = `${captionRect?.height ? captionRect.bottom + 8 : 16}px`;
+    fitImageToBox();
   };
 
   const updatePrepState = () => {
     prepButtons.forEach((btn, i) => {
       const isActive = i === currentStage;
-      btn.style.opacity = isActive ? '1' : '0.65';
-      btn.firstChild.style.borderColor = isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)';
+      const thumb = btn.firstChild;
+      thumb.style.opacity = isActive ? '1' : '0.6';
+      thumb.style.borderColor = isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)';
+      btn.style.color = isActive ? '#fff' : '';
       if (isActive) btn.setAttribute('aria-current', 'true');
       else btn.removeAttribute('aria-current');
     });
@@ -467,9 +491,13 @@ const createModal = ({
     prepButtons.length = 0;
     prepPanel.replaceChildren();
     prepPanel.style.display = items.length ? 'flex' : 'none';
-    if (!items.length) return;
+    if (!items.length) {
+      positionPrepPanel();
+      return;
+    }
 
     const heading = document.createElement('span');
+    heading.id = PREP_HEADING_ID;
     heading.textContent = 'Prep work';
     heading.style.cssText = 'font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;';
     const row = document.createElement('div');
@@ -489,7 +517,6 @@ const createModal = ({
         padding: 0; background: none; border: 0;
         color: inherit; font: inherit; font-size: 11px;
         cursor: pointer; flex: 0 0 auto;
-        transition: opacity 0.12s ease;
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
       `;
@@ -501,7 +528,7 @@ const createModal = ({
         width: 48px; height: 48px; object-fit: cover; display: block;
         border: 1px solid rgba(255,255,255,0.35);
         border-radius: ${CONTROL_RADIUS};
-        transition: border-color 0.12s ease;
+        transition: border-color 0.12s ease, opacity 0.12s ease;
       `;
       const label = document.createElement('span');
       label.textContent = stage.label;
@@ -761,16 +788,17 @@ const createModal = ({
     }
   };
 
+  const loadFinished = (index) =>
+    loadImage(index, srcs[index], previewSrcs[index] || srcs[index], alts[index] || `Image ${index + 1} of ${srcs.length}`);
+
   const setImageSourceForIndex = (index) => {
+    // Re-rendering the panels removes whatever button had focus, so hand it to Close.
+    const hadFocus = [caption, prepPanel].some((panel) => panel?.contains(document.activeElement));
     currentStage = 0;
     renderCaption(index);
     renderPrep(index);
-    loadImage(
-      index,
-      srcs[index],
-      previewSrcs[index] || srcs[index],
-      alts[index] || `Image ${index + 1} of ${srcs.length}`
-    );
+    loadFinished(index);
+    if (hadFocus) btnClose.focus({ preventScroll: true });
   };
 
   function showStage(stage) {
@@ -779,17 +807,14 @@ const createModal = ({
     currentStage = ((stage % count) + count) % count;
     resetViewState();
     if (currentStage === 0) {
-      loadImage(
-        currentIndex,
-        srcs[currentIndex],
-        previewSrcs[currentIndex] || srcs[currentIndex],
-        alts[currentIndex] || `Image ${currentIndex + 1} of ${srcs.length}`
-      );
+      loadFinished(currentIndex);
     } else {
       const item = items[currentStage - 1];
       loadImage(currentIndex, item.src, item.previewSrc, item.alt);
     }
     updatePrepState();
+    const name = currentStage === 0 ? 'Finished' : items[currentStage - 1].label;
+    stageStatus.textContent = `${name}, ${currentStage + 1} of ${count}`;
   }
 
   const setCurrentIndex = (nextIndex) => {
@@ -1328,7 +1353,7 @@ const createModal = ({
   dialog.append(toolbar);
   if (caption) dialog.append(caption);
   if (prepPanel) {
-    dialog.append(prepPanel);
+    dialog.append(prepPanel, stageStatus);
     window.addEventListener('resize', positionPrepPanel);
   }
   dialog.append(loadingIndicator, modal);
