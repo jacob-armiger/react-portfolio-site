@@ -1,12 +1,13 @@
 import type { APIRoute, GetStaticPaths, ImageMetadata } from "astro";
 import { getCollection } from "astro:content";
-import shareArtwork from "../../assets/selectedWork/13.jpeg";
+import { ART_SHARE_PIECE } from "../../config/art";
+import { findArtPiece } from "../../utils/artPiece";
 import { mattedCard } from "../../utils/shareCard";
 
 export const getStaticPaths = (async () => {
     const articles = await getCollection("article");
     return [
-        { params: { key: "art" }, props: { image: shareArtwork } },
+        { params: { key: "art" }, props: { image: findArtPiece(ART_SHARE_PIECE).image } },
         ...articles.map((article) => ({
             params: { key: `writing-${article.id}` },
             props: { image: article.data.image },

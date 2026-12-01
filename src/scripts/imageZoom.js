@@ -11,7 +11,16 @@ export function preloadImageZoomSrc(src) {
   preloadImg.src = src;
 }
 
-const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], onIndexChange, onClose } = {}) => {
+const createModal = ({
+  srcs = [],
+  startIndex = 0,
+  previewSrcs = [],
+  alts = [],
+  captions = [],
+  onCaptionSelect,
+  onIndexChange,
+  onClose,
+} = {}) => {
   const opener = document.activeElement;
   const inertedSiblings = [];
 
@@ -23,6 +32,8 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
 
   // Shared by every control surface; the artwork keeps its own softer radius.
   const CONTROL_RADIUS = '3px';
+  const BUTTON_SIZE = 36;
+  const TOOLBAR_GAP = 8;
 
   const modal = document.createElement('div');
   modal.style.cssText = `
@@ -110,7 +121,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   const toolbar = document.createElement('div');
   toolbar.style.cssText = `
     position: fixed; bottom: 16px; right: 16px;
-    display: flex; gap: 8px;
+    display: flex; gap: ${TOOLBAR_GAP}px;
     z-index: 10000;
   `;
 
@@ -245,7 +256,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   };
 
   const btnStyle = `
-    width: 36px; height: 36px;
+    width: ${BUTTON_SIZE}px; height: ${BUTTON_SIZE}px;
     background: rgba(255,255,255,0.15);
     backdrop-filter: blur(4px);
     border: 1px solid rgba(255,255,255,0.3);
@@ -309,6 +320,82 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   } else {
     toolbar.append(btnZoomIn, btnZoomOut, btnClose);
   }
+
+  // Top-left, across from the toolbar. Dark fill like the loading indicator,
+  // since wide pieces run underneath it.
+  const caption = captions.some((parts) => parts?.length) ? document.createElement('div') : null;
+  if (caption) {
+    const toolbarOnTop = isTouchUI || showThumbStrip;
+    const buttons = toolbar.children.length;
+    const toolbarWidth = buttons * BUTTON_SIZE + (buttons - 1) * TOOLBAR_GAP;
+    caption.style.cssText = `
+      position: fixed; top: 16px; left: 16px;
+      max-width: calc(100vw - 32px - ${toolbarOnTop ? toolbarWidth + 12 : 0}px);
+      min-height: 36px;
+      box-sizing: border-box;
+      display: flex; flex-wrap: wrap; align-items: center;
+      padding: 6px 12px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: ${CONTROL_RADIUS};
+      color: rgba(255,255,255,0.7);
+      font-family: var(--font-serif, serif);
+      font-size: 13px; line-height: 1.4;
+      z-index: 10000;
+    `;
+  }
+
+  const renderCaption = (index) => {
+    if (!caption) return;
+    const parts = captions[index] ?? [];
+    caption.style.visibility = parts.length ? 'visible' : 'hidden';
+    caption.replaceChildren();
+    parts.forEach((part, i) => {
+      if (i > 0) {
+        const separator = document.createElement('span');
+        separator.textContent = '·';
+        separator.setAttribute('aria-hidden', 'true');
+        separator.style.cssText = 'margin: 0 0.5em; opacity: 0.6;';
+        caption.append(separator);
+      }
+      if (part.value === undefined) {
+        const text = document.createElement(part.cite ? 'cite' : 'span');
+        text.textContent = part.label;
+        if (part.cite) text.style.color = '#fff';
+        caption.append(text);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = part.label;
+      if (part.actionLabel) btn.title = part.actionLabel;
+      // Padding grows the tap target; the matching negative margin keeps the line height.
+      btn.style.cssText = `
+        padding: 8px 0; margin: -8px 0;
+        background: none; border: 0;
+        font: inherit; color: #fff;
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-color: rgba(255,255,255,0.4);
+        text-underline-offset: 3px;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      `;
+      btn.addEventListener('mouseenter', () => {
+        btn.style.textDecorationColor = '#fff';
+      });
+      btn.addEventListener('mouseleave', () => {
+        btn.style.textDecorationColor = 'rgba(255,255,255,0.4)';
+      });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        close();
+        onCaptionSelect?.(part.value);
+      });
+      caption.append(btn);
+    });
+  };
 
   let scale = 1;
   let tx = 0;
@@ -521,6 +608,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     const fullSrc = srcs[index];
     const previewSrc = previewSrcs[index] || fullSrc;
     img.alt = alts[index] || `Image ${index + 1} of ${srcs.length}`;
+    renderCaption(index);
 
     if (previewSrc) {
       img.src = previewSrc;
@@ -890,6 +978,7 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
     btnNext?.remove();
     thumbStrip?.remove();
     topFade.remove();
+    caption?.remove();
     loadingIndicator.remove();
     document.body.style.overflow = '';
     toolbar.remove();
@@ -1080,7 +1169,9 @@ const createModal = ({ srcs = [], startIndex = 0, previewSrcs = [], alts = [], o
   if (hasNav) {
     dialog.append(btnPrev, btnNext, thumbStrip);
   }
-  dialog.append(toolbar, loadingIndicator, modal);
+  dialog.append(toolbar);
+  if (caption) dialog.append(caption);
+  dialog.append(loadingIndicator, modal);
 
   // inert keeps Tab and screen readers inside the viewer, which aria-modal alone doesn't.
   const show = () => {
@@ -1102,6 +1193,8 @@ export function openImageZoom(src, {
   previewSrc,
   previewSrcs = [],
   alts = [],
+  captions = [],
+  onCaptionSelect,
   onIndexChange,
   onClose,
 } = {}) {
@@ -1115,6 +1208,8 @@ export function openImageZoom(src, {
     startIndex: idx,
     previewSrcs: allPreviewSrcs,
     alts,
+    captions,
+    onCaptionSelect,
     onIndexChange,
     onClose,
   });

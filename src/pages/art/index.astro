@@ -3,81 +3,25 @@ import Layout from "../../layouts/Layout.astro";
 import { getImage } from "astro:assets";
 import ArtMasonryGrid from "../../components/ArtMasonryGrid.tsx";
 import RssFeedButton from "../../components/RssFeedButton.astro";
+import { ART_SHARE_PIECE } from "../../config/art";
 import { originalUrl } from "../../utils/originals";
-import { artPieceAlt, CATEGORY_LABELS } from "../../utils/artPiece";
-import type { OptimizedImage } from "../../components/ArtMasonryGrid.tsx";
+import { ART_FILTERS, artGridData, findArtPiece, getArtPieces, type ArtGridEntry } from "../../utils/artPiece";
 
-type RawModule = { default: ImageMetadata };
-type GroupedEntry = { path: string; mod: RawModule };
-
-const CATEGORY_ORDER = ["selectedWork", "drawings", "oilPaintings", "digitalStudies"];
-
-// Single glob call — module map is built once and grouped by folder
-const allModules = import.meta.glob<RawModule>([
-    "../../assets/selectedWork/*.{png,jpg,jpeg,webp}",
-    "../../assets/digitalStudies/*.{png,jpg,jpeg,webp}",
-    "../../assets/drawings/*.{png,jpg,jpeg,webp}",
-    "../../assets/oilPaintings/*.{png,jpg,jpeg,webp}",
-], { eager: true });
-
-const getFileNameFromPath = (path: string) =>
-    path.split('/').at(-1)?.toLowerCase() ?? '';
-
-// Images are named by creation date (YYYY-MM-DD, with an optional -1/-2 suffix
-// to disambiguate same-day duplicates). Selected Work keeps its original names
-// and has no parseable date.
-const getDateFromPath = (path: string) => {
-    const match = getFileNameFromPath(path).match(/^(\d{4}-\d{2}-\d{2}(?:-\d+)?)/);
-    return match ? match[1] : '';
-};
-
-// Sort once by source path filename so deploy-time hashed asset URLs cannot affect order.
-const sortedEntries: GroupedEntry[] = Object.entries(allModules)
-    .map(([path, mod]) => ({ path, mod }))
-    .sort((a, b) => {
-        const nameDiff = getFileNameFromPath(b.path).localeCompare(
-            getFileNameFromPath(a.path),
-            undefined,
-            { numeric: true, sensitivity: 'base' }
-        );
-        if (nameDiff !== 0) {
-            return nameDiff;
-        }
-
-        // Deterministic tie-breaker for files with similar names.
-        return b.path.localeCompare(a.path);
-    });
-
-const grouped = new Map<string, GroupedEntry[]>();
-// Preserve sorted order within each category while grouping.
-for (const entry of sortedEntries) {
-    const folder = entry.path.split('/').at(-2)!;
-    const list = grouped.get(folder) ?? [];
-    list.push(entry);
-    grouped.set(folder, list);
-}
-
-const images: OptimizedImage[] = await Promise.all(
-    // Flatten categories in explicit display order while preserving per-category sort.
-    CATEGORY_ORDER.flatMap((folder) =>
-        [...(grouped.get(folder) ?? [])]
-            .map(async ({ path, mod }, index) => {
-            const img = mod.default;
-            const optimized = await getImage({ src: img, format: "webp", width: 560 });
-            // Wide pieces can fill a whole row, past what the 560px preview covers.
-            const large = await getImage({ src: img, format: "webp", width: 1120 });
-            return {
-                src: optimized.src,
-                srcSet: `${optimized.src} 560w, ${large.src} 1120w`,
-                width: (optimized.attributes.width as number) ?? img.width,
-                height: (optimized.attributes.height as number) ?? img.height,
-                originalSrc: originalUrl(img),
-                category: CATEGORY_LABELS[folder],
-                date: getDateFromPath(path),
-                alt: artPieceAlt(folder, path.split("/").at(-1)!, index),
-            };
-            })
-    )
+const entries: ArtGridEntry[] = await Promise.all(
+    getArtPieces().map(async (piece) => {
+        const img = piece.image;
+        const optimized = await getImage({ src: img, format: "webp", width: 560 });
+        // Wide pieces can fill a whole row, past what the 560px preview covers.
+        const large = await getImage({ src: img, format: "webp", width: 1120 });
+        return {
+            ...artGridData(piece),
+            src: optimized.src,
+            srcSet: `${optimized.src} 560w, ${large.src} 1120w`,
+            width: (optimized.attributes.width as number) ?? img.width,
+            height: (optimized.attributes.height as number) ?? img.height,
+            originalSrc: originalUrl(img),
+        };
+    })
 );
 ---
 
@@ -85,7 +29,7 @@ const images: OptimizedImage[] = await Promise.all(
     title="Art"
     description="Drawings, oil paintings, and digital studies by Jacob: portraits, figure drawing, and master studies in charcoal and paint."
     image="/og/art.jpg"
-    imageAlt="Oil portrait of an elderly man with a white beard">
+    imageAlt={findArtPiece(ART_SHARE_PIECE).alt}>
     <!-- No .site-main: the grid runs edge-to-edge. The heading takes the gutter on its
          own so only the artwork is full-bleed. -->
     <main id="main" class="site-gap pt-6 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:content-start lg:items-baseline lg:gap-x-4 lg:gap-y-4 lg:pt-8">
@@ -95,7 +39,7 @@ const images: OptimizedImage[] = await Promise.all(
             </h1>
             <RssFeedButton />
         </div>
-        <ArtMasonryGrid artEntries={images} client:load />
+        <ArtMasonryGrid artEntries={entries} media={ART_FILTERS.media} subjects={ART_FILTERS.subjects} client:load />
     </main>
 </Layout>
 

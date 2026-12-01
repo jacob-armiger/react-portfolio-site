@@ -4,9 +4,8 @@ import { getImage, Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import heroSource from "../assets/lessons2_final.webp";
 import profileImg from "../assets/profile_img.jpeg";
-import { artPieceAlt } from "../utils/artPiece";
+import { findArtPiece } from "../utils/artPiece";
 
-type ArtModule = { default: ImageMetadata };
 type LessonGalleryEntry = {
     src: string;
     srcSet: string | undefined;
@@ -36,15 +35,6 @@ const hero = await getImage({
     sizes: heroSizes,
 });
 
-const artModules = import.meta.glob<ArtModule>(
-    [
-        "../assets/oilPaintings/2025-10-27.png",
-        "../assets/digitalStudies/2026-07-06.jpeg",
-        "../assets/drawings/2026-06-15.jpeg",
-    ],
-    { eager: true },
-);
-
 const steps: string[] = [
     "Your ability to draw is the foundation of all your work. Sharpen your approach, so you can draw any subject and do it confidently.",
     "Strengthen your grasp on painting processes and materials, whether it’s oil, digital, or any other medium.",
@@ -53,21 +43,11 @@ const steps: string[] = [
 
 const lessonGallery: LessonGalleryEntry[] = await Promise.all(
     [
-        {
-            path: "../assets/drawings/2026-06-15.jpeg",
-            label: "Refine your Draftsmanship",
-        },
-        {
-            path: "../assets/oilPaintings/2025-10-27.png",
-            label: "LEARN TO PAINT",
-        },
-        {
-            path: "../assets/digitalStudies/2026-07-06.jpeg",
-            label: "Flex your skills",
-        },
+        { key: "drawings/2026-06-15.jpeg", label: "Refine your Draftsmanship" },
+        { key: "oilPaintings/2025-10-27.png", label: "LEARN TO PAINT" },
+        { key: "digitalStudies/2026-07-06.jpeg", label: "Flex your skills" },
     ].map(async (entry) => {
-        const [folder, file] = entry.path.split("/").slice(-2);
-        const image = artModules[entry.path].default;
+        const { image, alt } = findArtPiece(entry.key);
         const optimized = await getImage({
             src: image,
             format: "webp",
@@ -81,7 +61,7 @@ const lessonGallery: LessonGalleryEntry[] = await Promise.all(
             srcSet: optimized.srcSet.attribute || undefined,
             width: (optimized.attributes.width as number) ?? image.width,
             height: (optimized.attributes.height as number) ?? image.height,
-            alt: artPieceAlt(folder, file, 0),
+            alt,
             label: entry.label,
         };
     }),
