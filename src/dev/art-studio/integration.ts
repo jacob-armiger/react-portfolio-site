@@ -13,6 +13,7 @@ import { ART_MEDIA, ART_SUBJECTS } from "../../config/art";
 import { formatArtJson } from "./format";
 
 const PIECE_KEY = /^([A-Za-z]+)\/[\w.-]+\.(png|jpe?g|webp)$/;
+const PREP_FILE = /^[\w.-]+\.(png|jpe?g|webp)$/;
 const INPUT_FORMATS = new Set(["png", "jpeg", "webp", "tiff"]);
 // Long edge of a stored original: past what the zoom viewer shows, short of camera-sensor sizes.
 const MAX_EDGE = 4096;
@@ -37,7 +38,14 @@ interface DevServer {
     };
 }
 
-type ArtEntry = { title?: string; subjects?: string[]; alt?: string; published?: string };
+type ArtEntry = {
+    title?: string;
+    subjects?: string[];
+    alt?: string;
+    story?: string;
+    prep?: { file: string; label?: string }[];
+    published?: string;
+};
 type ArtData = { selected: string[]; pieces: Record<string, ArtEntry> };
 
 interface TrashItem {
@@ -133,6 +141,8 @@ async function handle(studio: Studio, req: IncomingMessage, res: ServerResponse)
         "/upload": async () => studio.upload(await request.formData()),
         "/delete": async () => studio.trash(await request.json()),
         "/restore": async () => studio.restore(await request.json()),
+        "/prep": async () => studio.addPrep(await request.formData()),
+        "/prep-remove": async () => studio.removePrep(await request.json()),
     };
     const route = routes[url.pathname];
     if (!route) return send(res, 404, { error: "Not found" });
@@ -161,8 +171,20 @@ function isDate(value: unknown): value is string {
 
 /** An art.json entry, checked and tidied; null when there's nothing to keep. */
 function artEntry(label: string, raw: any): ArtEntry | null {
-    const { title = "", subjects = [], alt = "", published } = raw ?? {};
-    if (typeof title !== "string" || !Array.isArray(subjects) || typeof alt !== "string") {
+    const { title = "", subjects = [], alt = "", story = "", prep = [], published } = raw ?? {};
+    if (
+        typeof title !== "string" ||
+        !Array.isArray(subjects) ||
+        typeof alt !== "string" ||
+        typeof story !== "string" ||
+        !Array.isArray(prep) ||
+        !prep.every(
+            (p: any) =>
+                typeof p?.file === "string" &&
+                PREP_FILE.test(p.file) &&
+                (p.label === undefined || typeof p.label === "string"),
+        )
+    ) {
         throw new BadRequest(`Bad entry for ${label}.`);
     }
     const subjectOrder = Object.keys(ART_SUBJECTS);
@@ -179,6 +201,12 @@ function artEntry(label: string, raw: any): ArtEntry | null {
     const ordered = subjectOrder.filter((s) => subjects.includes(s));
     if (ordered.length > 0) entry.subjects = ordered;
     if (alt.trim()) entry.alt = alt.trim();
+    if (story.trim()) entry.story = story.trim();
+    if (prep.length > 0) {
+        entry.prep = prep.map(({ file, label }: { file: string; label?: string }) =>
+            label?.trim() ? { file, label: label.trim() } : { file },
+        );
+    }
     if (published) entry.published = published;
     return Object.keys(entry).length > 0 ? entry : null;
 }
@@ -190,6 +218,25 @@ async function freeStem(dir: string, date: string) {
         .filter((stem) => stem === date || stem.startsWith(`${date}-`))
         .map((stem) => (stem === date ? 1 : Number(stem.slice(date.length + 1)) || 1));
     return sameDay.length === 0 ? date : `${date}-${Math.max(...sameDay) + 1}`;
+}
+
+/** A stored copy of an upload: WebP, lossless when the source was, without its metadata. */
+async function toWebp(file: File) {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const { format } = await sharp(bytes)
+        .metadata()
+        .catch(() => ({ format: undefined }));
+    if (!format || !INPUT_FORMATS.has(format)) {
+        throw new BadRequest(`${file.name} isn't a PNG, JPEG, WebP or TIFF.`);
+    }
+    const lossless =
+        format === "png" || format === "tiff" || (format === "webp" && isLosslessWebp(bytes));
+    // rotate() applies the camera's orientation; sharp drops the rest of the metadata, GPS included.
+    return sharp(bytes)
+        .rotate()
+        .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
+        .webp(lossless ? { lossless: true } : { quality: 90, smartSubsample: true })
+        .toBuffer();
 }
 
 /** WebP stores lossless images in a VP8L chunk and lossy ones in VP8. */
@@ -208,6 +255,9 @@ class Studio {
     constructor(private root: string) {}
 
     private asset = (key: string) => path.join(this.root, "src/assets", key);
+    /** src/assets/prep/<medium>/<file name without extension>/ */
+    private prepDir = (key: string) =>
+        path.join(this.root, "src/assets/prep", key.replace(/\.[^.]+$/, ""));
     private trashFile = (name: string) => path.join(this.root, TRASH_DIR, name);
 
     private async isPiece(key: unknown): Promise<boolean> {
@@ -229,7 +279,11 @@ class Studio {
         for (const key of Object.keys(pieces).sort()) {
             if (!(await this.isPiece(key))) continue;
             const subjects = pieces[key].subjects?.filter((s) => known.includes(s));
-            const entry = artEntry(key, { ...pieces[key], subjects });
+            const prep = [];
+            for (const item of pieces[key].prep ?? []) {
+                if (await exists(path.join(this.prepDir(key), item.file))) prep.push(item);
+            }
+            const entry = artEntry(key, { ...pieces[key], subjects, prep });
             if (entry) kept.pieces[key] = entry;
         }
         await fs.writeFile(path.join(this.root, ART_JSON), formatArtJson(kept));
@@ -275,29 +329,7 @@ class Studio {
             if (!(medium in ART_MEDIA)) throw new BadRequest(`Pick a medium for ${file.name}.`);
             if (!isDate(date)) throw new BadRequest(`Bad date for ${file.name}.`);
             const entry = artEntry(file.name, { title, subjects });
-            const bytes = Buffer.from(await file.arrayBuffer());
-            const { format } = await sharp(bytes)
-                .metadata()
-                .catch(() => ({ format: undefined }));
-            if (!format || !INPUT_FORMATS.has(format)) {
-                throw new BadRequest(`${file.name} isn't a PNG, JPEG, WebP or TIFF.`);
-            }
-            const lossless =
-                format === "png" ||
-                format === "tiff" ||
-                (format === "webp" && isLosslessWebp(bytes));
-            // rotate() applies the camera's orientation; sharp drops the rest of the metadata, GPS included.
-            const webp = await sharp(bytes)
-                .rotate()
-                .resize({
-                    width: MAX_EDGE,
-                    height: MAX_EDGE,
-                    fit: "inside",
-                    withoutEnlargement: true,
-                })
-                .webp(lossless ? { lossless: true } : { quality: 90, smartSubsample: true })
-                .toBuffer();
-            ready.push({ medium, date, webp, entry });
+            ready.push({ medium, date, webp: await toWebp(file), entry });
         }
 
         const data = await this.read();
@@ -359,6 +391,7 @@ class Studio {
         const id = `${Date.now()}-${key.replace("/", "-")}`;
         await fs.mkdir(path.join(this.root, TRASH_DIR), { recursive: true });
         await fs.rename(this.asset(key), this.trashFile(id));
+        await fs.rename(this.prepDir(key), this.trashFile(`${id}.prep`)).catch(() => {});
         await this.writeTrash([
             {
                 id,
@@ -391,6 +424,8 @@ class Studio {
               })
             : null;
         await fs.rename(this.trashFile(item.id), this.asset(item.key));
+        await fs.mkdir(path.dirname(this.prepDir(item.key)), { recursive: true });
+        await fs.rename(this.trashFile(`${item.id}.prep`), this.prepDir(item.key)).catch(() => {});
 
         const data = await this.read();
         if (entry) data.pieces[item.key] = entry;
@@ -400,6 +435,48 @@ class Studio {
         await this.write(data);
         await this.writeTrash(items.filter((i) => i.id !== item.id));
         return { key: item.key };
+    }
+
+    /** Adds images to a piece's prep work, after any it already has. */
+    async addPrep(form: FormData) {
+        const key = form.get("key");
+        if (!(await this.isPiece(key))) throw new BadRequest(`No artwork at ${key}.`);
+        const files = form.getAll("files").filter((f): f is File => f instanceof File);
+        if (files.length === 0) throw new BadRequest("Nothing to upload.");
+        const converted = await Promise.all(files.map(toWebp));
+
+        const dir = this.prepDir(key as string);
+        await fs.mkdir(dir, { recursive: true });
+        const taken = (await fs.readdir(dir)).map((file) => parseInt(file, 10) || 0);
+        let next = Math.max(0, ...taken) + 1;
+        const data = await this.read();
+        const entry = data.pieces[key as string] ?? {};
+        const prep = [...(entry.prep ?? [])];
+        for (const webp of converted) {
+            const file = `${next++}.webp`;
+            await fs.writeFile(path.join(dir, file), webp, { flag: "wx" });
+            prep.push({ file });
+        }
+        data.pieces[key as string] = { ...entry, prep };
+        await this.write(data);
+        return { ok: true };
+    }
+
+    /** Moves one prep image into .art-trash; there's no restore button for these. */
+    async removePrep(input: any) {
+        const { key, file } = input ?? {};
+        if (!(await this.isPiece(key))) throw new BadRequest(`No artwork at ${key}.`);
+        if (typeof file !== "string" || !PREP_FILE.test(file)) throw new BadRequest("Bad file.");
+        const source = path.join(this.prepDir(key), file);
+        if (!(await exists(source))) throw new BadRequest(`${file} isn't in ${key}'s prep work.`);
+        await fs.mkdir(path.join(this.root, TRASH_DIR), { recursive: true });
+        await fs.rename(
+            source,
+            this.trashFile(`${Date.now()}-prep-${key.replace("/", "-")}-${file}`),
+        );
+        // write() drops the entry's reference now that the file is gone.
+        await this.write(await this.read());
+        return { ok: true };
     }
 
     async trashThumb(id: string | null) {

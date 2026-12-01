@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ArtCaptionPart, ArtFilterOption, ArtGridEntry } from '../utils/artPiece'
 
 type ArtFilter = NonNullable<ArtCaptionPart['value']>;
 
 const SELECTED = 'selected';
 const ALL = 'all';
+const PROJECTS = 'projects';
 const PIECE_PARAM = 'piece';
+const GLANCEABLE = 8;
 const SUBJECT_PARAM = 'subject';
 
 // Selected Work owns the bare /art URL, so older #selected-work links land there too.
@@ -15,7 +17,11 @@ const VIEWS: ArtFilterOption[] = [
 ];
 
 const inView = (img: ArtGridEntry, view: string) =>
-    view === SELECTED ? img.selected !== null : view === ALL || img.medium === view;
+    view === SELECTED
+        ? img.selected !== null
+        : view === PROJECTS
+          ? img.project
+          : view === ALL || img.medium === view;
 
 const filterArt = (entries: ArtGridEntry[], view: string, subject: string | null) => {
     const list = entries.filter((img) => inView(img, view) && (!subject || img.subjects.includes(subject)));
@@ -50,31 +56,41 @@ const waitForZoomReady = (cb: () => void, attempts = 20) => {
 };
 
 // Negative margin cancels the padding so the tap target grows without moving the row.
-// The base size is not redundant with sm:text-xs; the larger size wraps the row on small phones.
-const FILTER_TEXT = '-my-1.5 py-1.5 text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide';
+const FILTER_TEXT = 'shrink-0 whitespace-nowrap -my-1.5 py-1.5 text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide';
 
 export default function ArtMasonryGrid({
     artEntries,
     media,
     subjects,
+    projects,
 }: {
     artEntries: ArtGridEntry[];
     media: ArtFilterOption[];
     subjects: ArtFilterOption[];
+    projects: ArtFilterOption;
 }) {
     const [view, setView] = useState(SELECTED);
     const [subject, setSubject] = useState<string | null>(null);
+    const [urlRead, setUrlRead] = useState(false);
     const navRef = useRef<HTMLElement>(null);
     const focusFilterAfterRender = useRef(false);
 
-    const views = useMemo(() => [...VIEWS, ...media], [media]);
+    const hasProjects = useMemo(() => artEntries.some((img) => img.project), [artEntries]);
+    const views = useMemo(
+        () => [...VIEWS, ...media, ...(hasProjects ? [projects] : [])],
+        [media, projects, hasProjects],
+    );
     const visible = useMemo(() => filterArt(artEntries, view, subject), [artEntries, view, subject]);
+    // A category only earns a place when it narrows the view: one every piece has would
+    // change nothing. A view small enough to take in at a glance gets no row at all.
     const subjectCounts = useMemo(() => {
         const inCurrentView = artEntries.filter((img) => inView(img, view));
-        return subjects
+        const options = subjects
             .map((option) => ({ option, count: inCurrentView.filter((img) => img.subjects.includes(option.key)).length }))
-            .filter(({ count }) => count > 0);
-    }, [artEntries, view, subjects]);
+            .filter(({ option, count }) => option.key === subject || (count > 0 && count < inCurrentView.length));
+        const useful = subject !== null || (options.length >= 2 && inCurrentView.length > GLANCEABLE);
+        return useful ? options : [];
+    }, [artEntries, view, subjects, subject]);
 
     // A subject with nothing in the chosen view would leave an empty grid, so it drops.
     const keptSubject = (nextView: string, nextSubject: string | null) =>
@@ -99,6 +115,7 @@ export default function ArtMasonryGrid({
             previewSrcs: list.map((piece) => piece.src),
             alts: list.map((piece) => piece.alt),
             captions: list.map((piece) => piece.caption),
+            prep: list.map((piece) => piece.prep),
             onCaptionSelect: (value) => showFilter(value as ArtFilter),
             startIndex: index,
             onIndexChange: (i) => setPieceParam(list[i]?.slug ?? null),
@@ -127,6 +144,7 @@ export default function ArtMasonryGrid({
         nextSubject = keptSubject(nextView, nextSubject);
         setView(nextView);
         setSubject(nextSubject);
+        setUrlRead(true);
 
         if (piece) {
             const list = filterArt(artEntries, nextView, nextSubject);
@@ -136,6 +154,11 @@ export default function ArtMasonryGrid({
         // Mount only: reads the URL the page was opened with.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // The page's inline script hides the grid until the view in the link has rendered.
+    useEffect(() => {
+        if (urlRead) document.documentElement.classList.remove('art-view-pending');
+    }, [urlRead]);
 
     // Stay in sync with browser back/forward navigation
     useEffect(() => {
@@ -170,10 +193,10 @@ export default function ArtMasonryGrid({
     }, [view, subject]);
 
     return (
-        <div className="flex flex-col gap-4 lg:contents">
+        <div data-art-grid className="flex flex-col gap-4 lg:contents">
             {/* Filter nav */}
             <nav ref={navRef} aria-label="Art categories" className="site-inset flex flex-col gap-y-3 lg:col-start-2">
-                <div className="flex flex-row flex-wrap justify-start gap-x-2 gap-y-2 sm:gap-x-3 lg:flex-nowrap">
+                <ScrollRow activeKey={view}>
                     {views.map((v) => (
                         <a
                             key={v.key}
@@ -183,16 +206,16 @@ export default function ArtMasonryGrid({
                                 e.preventDefault();
                                 choose(v.key, subject);
                             }}
-                            className={`${FILTER_TEXT} ${
+                            className={`${FILTER_TEXT} ${v.key === PROJECTS ? 'border-l border-rule-strong pl-3' : ''} ${
                                 view === v.key ? 'font-semibold underline underline-offset-2' : 'text-ink-muted'
                             }`}
                         >
                             {v.label}
                         </a>
                     ))}
-                </div>
+                </ScrollRow>
                 {subjectCounts.length > 0 && (
-                    <div role="group" aria-label="Subjects" className="flex flex-row flex-wrap justify-start gap-x-2 gap-y-2 sm:gap-x-3 lg:flex-nowrap">
+                    <ScrollRow activeKey={subject} label="Subjects">
                         {subjectCounts.map(({ option, count }) => {
                             const pressed = subject === option.key;
                             return (
@@ -204,17 +227,13 @@ export default function ArtMasonryGrid({
                                     className={`${FILTER_TEXT} cursor-pointer ${pressed ? 'font-semibold' : 'text-ink-muted'}`}
                                 >
                                     <span className={pressed ? 'underline underline-offset-2' : undefined}>{option.label}</span>
-                                    {/* Counts drop on phones so the row fits one line; the × stays as the way to clear. */}
-                                    <span
-                                        aria-hidden="true"
-                                        className={`ml-[0.3em] font-normal tabular-nums text-ink-faint ${pressed ? '' : 'hidden sm:inline'}`}
-                                    >
+                                    <span aria-hidden="true" className="ml-[0.3em] font-normal tabular-nums text-ink-faint">
                                         {pressed ? '×' : count}
                                     </span>
                                 </button>
                             );
                         })}
-                    </div>
+                    </ScrollRow>
                 )}
             </nav>
 
@@ -262,6 +281,66 @@ export default function ArtMasonryGrid({
                     })}
                 </div>
             </div>
+        </div>
+    );
+}
+
+/**
+ * One line of filters. Below lg it scrolls sideways out to the screen edges instead of
+ * wrapping, with a fade on whichever side has more, and keeps the chosen one in view.
+ */
+function ScrollRow({ activeKey, label, children }: { activeKey: string | null; label?: string; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const [more, setMore] = useState({ left: false, right: false });
+
+    useEffect(() => {
+        const row = ref.current!;
+        const update = () =>
+            setMore({
+                left: row.scrollLeft > 1,
+                right: row.scrollLeft + row.clientWidth < row.scrollWidth - 1,
+            });
+        update();
+        row.addEventListener('scroll', update, { passive: true });
+        const observer = new ResizeObserver(update);
+        observer.observe(row);
+        return () => {
+            row.removeEventListener('scroll', update);
+            observer.disconnect();
+        };
+    }, []);
+
+    useEffect(() => {
+        const reveal = () => {
+            const row = ref.current;
+            const active = row?.querySelector<HTMLElement>('[aria-current="true"], [aria-pressed="true"]');
+            if (!row || !active) return;
+            const inset = parseFloat(getComputedStyle(row).paddingLeft);
+            const start = active.offsetLeft - inset;
+            const end = active.offsetLeft + active.offsetWidth + inset - row.clientWidth;
+            if (row.scrollLeft > start) row.scrollTo({ left: start });
+            else if (row.scrollLeft < end) row.scrollTo({ left: end });
+        };
+        reveal();
+        // Measured again once the web font lands, since it widens the labels.
+        document.fonts.ready.then(reveal);
+    }, [activeKey]);
+
+    const fade = '2rem';
+    const mask = `linear-gradient(to right, ${more.left ? `transparent, black ${fade}` : 'black'}, ${
+        more.right ? `black calc(100% - ${fade}), transparent` : 'black'
+    })`;
+    return (
+        <div
+            ref={ref}
+            role={label ? 'group' : undefined}
+            aria-label={label}
+            // Padding and the matching negative margins keep the links' enlarged tap
+            // targets from being clipped by the scroll box.
+            className="relative -mx-(--site-gutter) -my-1.5 flex flex-nowrap gap-x-3 overflow-x-auto px-(--site-gutter) py-1.5 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+            style={more.left || more.right ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+        >
+            {children}
         </div>
     );
 }

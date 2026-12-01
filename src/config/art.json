@@ -27,12 +27,6 @@
         "digitalStudies/2026-01-26.png": {
             "subjects": ["figures"]
         },
-        "digitalStudies/2026-01-30.jpeg": {
-            "subjects": ["figures"]
-        },
-        "digitalStudies/2026-02-17-1.png": {
-            "subjects": ["figures"]
-        },
         "digitalStudies/2026-02-17-2.png": {
             "subjects": ["figures"]
         },
@@ -138,7 +132,16 @@
             "subjects": ["figures"],
             "alt": "Charcoal drawing of a bearded classical bust"
         },
+        "drawings/2026-10-28.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-02.webp": {
+            "subjects": ["figures"]
+        },
         "drawings/2026-11-12.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-17.webp": {
             "subjects": ["figures"]
         },
         "drawings/close-cropped-portrait.png": {

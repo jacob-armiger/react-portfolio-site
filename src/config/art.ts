@@ -30,6 +30,13 @@ export const ART_SUBJECTS = {
 export type ArtMedium = keyof typeof ART_MEDIA;
 export type ArtSubject = keyof typeof ART_SUBJECTS;
 
+/** A view on the art page gathering every piece in any of these categories. */
+export const ART_PROJECTS = {
+    label: "Illustration & Commissions",
+    slug: "illustration-and-commissions",
+    subjects: ["illustrations", "commissions", "advertisements"] as ArtSubject[],
+};
+
 /** The artwork on the art page's share card. */
 export const ART_SHARE_PIECE = "oilPaintings/2026-05-19.jpeg";
 
@@ -38,5 +45,20 @@ export interface ArtData {
     /** Selected Work, in the order the home page and the art page show it. */
     selected: string[];
     /** Keyed "<medium>/<filename>". Pieces with no entry get no tags and generated alt text. */
-    pieces: Record<string, { title?: string; subjects?: string[]; alt?: string; published?: string }>;
+    pieces: Record<
+        string,
+        {
+            title?: string;
+            subjects?: string[];
+            alt?: string;
+            /** A line or two about the piece, shown under its caption in the viewer. */
+            story?: string;
+            /**
+             * Sketches and studies in src/assets/prep/<medium>/<file name without extension>/,
+             * in viewer order; files not listed here follow in name order.
+             */
+            prep?: { file: string; label?: string }[];
+            published?: string;
+        }
+    >;
 }

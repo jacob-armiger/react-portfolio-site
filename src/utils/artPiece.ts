@@ -1,5 +1,5 @@
 import type { ImageMetadata } from "astro";
-import { ART_MEDIA, ART_SUBJECTS, type ArtData, type ArtMedium, type ArtSubject } from "../config/art";
+import { ART_MEDIA, ART_PROJECTS, ART_SUBJECTS, type ArtData, type ArtMedium, type ArtSubject } from "../config/art";
 import artJson from "../config/art.json";
 
 const ART_DATA: ArtData = artJson;
@@ -14,6 +14,27 @@ const images = import.meta.glob<ImageMetadata>(
     { eager: true, import: "default" },
 );
 
+const prepImages = import.meta.glob<ImageMetadata>("../assets/prep/*/*/*.{png,jpg,jpeg,webp}", {
+    eager: true,
+    import: "default",
+});
+
+/** Prep files by piece: "oilPaintings/2026-10-29" → { "1.webp": image }. */
+const prepByPiece = new Map<string, Map<string, ImageMetadata>>();
+for (const [path, image] of Object.entries(prepImages)) {
+    const [medium, stem, file] = path.split("/").slice(-3);
+    const files = prepByPiece.get(`${medium}/${stem}`) ?? new Map();
+    files.set(file, image);
+    prepByPiece.set(`${medium}/${stem}`, files);
+}
+
+export interface ArtPrep {
+    file: string;
+    label?: string;
+    image: ImageMetadata;
+    alt: string;
+}
+
 export interface ArtPiece {
     /** "<medium folder>/<filename>" */
     key: string;
@@ -25,6 +46,9 @@ export interface ArtPiece {
     /** From the filename: "2026-01-24-1", or "" when it isn't a date. */
     date: string;
     alt: string;
+    story?: string;
+    /** Sketches and studies, shown with the piece in the viewer. */
+    prep: ArtPrep[];
     /** Names the piece in links: /art?piece=oil-paintings-2026-05-19 */
     slug: string;
     /** Position in Selected Work. */
@@ -65,6 +89,13 @@ export function listArtPieces(): ArtPiece[] {
         const date = parseDate(stem) ? stem : "";
         const info = ART_DATA.pieces[key] ?? {};
         const selected = ART_DATA.selected.indexOf(key);
+        const prepFiles = prepByPiece.get(`${medium}/${stem}`) ?? new Map<string, ImageMetadata>();
+        const listed = (info.prep ?? []).filter((p) => prepFiles.has(p.file));
+        const unlisted = [...prepFiles.keys()]
+            .filter((file) => !listed.some((p) => p.file === file))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+            .map((file) => ({ file, label: undefined }));
+        const name = info.title ?? generatedAlt(medium, date).replace(/^./, (c) => c.toLowerCase());
         return {
             key,
             image,
@@ -73,6 +104,13 @@ export function listArtPieces(): ArtPiece[] {
             subjects: (info.subjects ?? []) as ArtSubject[],
             date,
             alt: info.alt ?? generatedAlt(medium, date, info.title),
+            story: info.story,
+            prep: [...listed, ...unlisted].map(({ file, label }) => ({
+                file,
+                label,
+                image: prepFiles.get(file)!,
+                alt: `${label ?? "Prep work"} for ${name}`,
+            })),
             slug: `${toSlug(medium)}-${stem}`,
             selected: selected === -1 ? null : selected,
             published: info.published,
@@ -90,6 +128,10 @@ export function artDataProblems(pieces = listArtPieces()) {
     for (const [key, info] of Object.entries(ART_DATA.pieces)) {
         for (const subject of info.subjects ?? []) {
             if (!(subject in ART_SUBJECTS)) problems.push(`"${key}" has unknown subject "${subject}"`);
+        }
+        const prepFiles = prepByPiece.get(key.replace(/\.[^.]+$/, ""));
+        for (const { file } of info.prep ?? []) {
+            if (!prepFiles?.has(file)) problems.push(`"${key}" lists prep "${file}" that isn't in src/assets/prep`);
         }
     }
     return problems;
@@ -143,18 +185,23 @@ export interface ArtFilterOption {
     label: string;
 }
 
-export const ART_FILTERS: { media: ArtFilterOption[]; subjects: ArtFilterOption[] } = {
+const isProject = (subject: ArtSubject) => ART_PROJECTS.subjects.includes(subject);
+
+export const ART_FILTERS: { media: ArtFilterOption[]; subjects: ArtFilterOption[]; projects: ArtFilterOption } = {
     media: Object.entries(ART_MEDIA).map(([key, m]) => ({ key, slug: toSlug(key), label: m.short })),
     subjects: [
         ...Object.entries(ART_SUBJECTS).map(([key, s]) => ({ key, slug: toSlug(key), label: s.label })),
         { key: OTHER, slug: OTHER, label: "Other" },
     ],
+    projects: { key: "projects", slug: ART_PROJECTS.slug, label: ART_PROJECTS.label },
 };
 
 export interface ArtCaptionPart {
     label: string;
     /** Rendered as <cite>, for a work's title. */
     cite?: boolean;
+    /** A sentence on its own line under the rest, like the piece's story. */
+    note?: boolean;
     actionLabel?: string;
     value?: { medium?: string; subject?: string };
 }
@@ -172,17 +219,26 @@ export function artGridData(piece: ArtPiece) {
             value: { subject: key },
         })),
         ...(made ? [{ label: made.short }] : []),
+        ...(piece.story ? [{ label: piece.story, note: true }] : []),
     ];
-    const subjects: string[] = piece.subjects.length > 0 ? [...piece.subjects] : [OTHER];
     return {
         slug: piece.slug,
         medium: piece.medium as string,
-        subjects,
+        subjects: piece.subjects.length > 0 ? [...piece.subjects] : [OTHER],
         date: piece.date,
         selected: piece.selected,
         alt: piece.alt,
         caption,
+        /** In Illustration & Commissions. */
+        project: piece.subjects.some(isProject),
     };
+}
+
+export interface ArtViewerPrep {
+    src: string;
+    previewSrc: string;
+    alt: string;
+    label: string;
 }
 
 export type ArtGridEntry = ReturnType<typeof artGridData> & {
@@ -191,4 +247,5 @@ export type ArtGridEntry = ReturnType<typeof artGridData> & {
     width: number;
     height: number;
     originalSrc: string;
+    prep: ArtViewerPrep[];
 };

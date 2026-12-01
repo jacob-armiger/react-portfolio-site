@@ -17,6 +17,7 @@ const createModal = ({
   previewSrcs = [],
   alts = [],
   captions = [],
+  prep = [],
   onCaptionSelect,
   onIndexChange,
   onClose,
@@ -352,6 +353,19 @@ const createModal = ({
     caption.style.visibility = parts.length ? 'visible' : 'hidden';
     caption.replaceChildren();
     parts.forEach((part, i) => {
+      if (part.note) {
+        const note = document.createElement('p');
+        note.textContent = part.label;
+        note.style.cssText = `
+          flex-basis: 100%;
+          margin: 4px 0 2px;
+          max-width: 46ch;
+          font-style: italic;
+          color: rgba(255,255,255,0.85);
+        `;
+        caption.append(note);
+        return;
+      }
       if (i > 0) {
         const separator = document.createElement('span');
         separator.textContent = '·';
@@ -395,6 +409,113 @@ const createModal = ({
       });
       caption.append(btn);
     });
+  };
+
+  // Prep work for the current piece: the finished image first, then its sketches and
+  // studies. Picking one swaps the main image without moving to another piece.
+  const hasPrep = prep.some((items) => items?.length);
+  const prepPanel = hasPrep ? document.createElement('div') : null;
+  const prepButtons = [];
+  let currentStage = 0;
+  if (prepPanel) {
+    prepPanel.setAttribute('role', 'group');
+    prepPanel.setAttribute('aria-label', 'Prep work');
+    prepPanel.style.cssText = `
+      position: fixed; top: 16px; left: 16px;
+      max-width: calc(100vw - 32px);
+      box-sizing: border-box;
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px 6px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: ${CONTROL_RADIUS};
+      color: rgba(255,255,255,0.7);
+      font-family: var(--font-serif, serif);
+      z-index: 10000;
+    `;
+  }
+
+  // Under the caption on wide screens. Phones have no room beside the artwork, so
+  // there it sits just above the thumbnail strip, where the space is otherwise empty.
+  const positionPrepPanel = () => {
+    if (!prepPanel) return;
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      const strip = thumbStrip?.getBoundingClientRect();
+      prepPanel.style.top = 'auto';
+      prepPanel.style.bottom = `${strip?.height ? window.innerHeight - strip.top + 8 : 16}px`;
+      return;
+    }
+    const captionRect = caption?.style.visibility === 'hidden' ? null : caption?.getBoundingClientRect();
+    prepPanel.style.bottom = 'auto';
+    prepPanel.style.top = `${captionRect?.height ? captionRect.bottom + 8 : 16}px`;
+  };
+
+  const updatePrepState = () => {
+    prepButtons.forEach((btn, i) => {
+      const isActive = i === currentStage;
+      btn.style.opacity = isActive ? '1' : '0.65';
+      btn.firstChild.style.borderColor = isActive ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.35)';
+      if (isActive) btn.setAttribute('aria-current', 'true');
+      else btn.removeAttribute('aria-current');
+    });
+  };
+
+  const renderPrep = (index) => {
+    if (!prepPanel) return;
+    const items = prep[index] ?? [];
+    prepButtons.length = 0;
+    prepPanel.replaceChildren();
+    prepPanel.style.display = items.length ? 'flex' : 'none';
+    if (!items.length) return;
+
+    const heading = document.createElement('span');
+    heading.textContent = 'Prep work';
+    heading.style.cssText = 'font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;';
+    const row = document.createElement('div');
+    row.style.cssText = 'display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;';
+    prepPanel.append(heading, row);
+
+    const stages = [
+      { previewSrc: previewSrcs[index] || srcs[index], label: 'Finished' },
+      ...items,
+    ];
+    stages.forEach((stage, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', i === 0 ? 'Show the finished piece' : `Show ${stage.label}`);
+      btn.style.cssText = `
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 0; background: none; border: 0;
+        color: inherit; font: inherit; font-size: 11px;
+        cursor: pointer; flex: 0 0 auto;
+        transition: opacity 0.12s ease;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      `;
+      const thumb = document.createElement('img');
+      thumb.src = stage.previewSrc;
+      thumb.alt = '';
+      thumb.decoding = 'async';
+      thumb.style.cssText = `
+        width: 48px; height: 48px; object-fit: cover; display: block;
+        border: 1px solid rgba(255,255,255,0.35);
+        border-radius: ${CONTROL_RADIUS};
+        transition: border-color 0.12s ease;
+      `;
+      const label = document.createElement('span');
+      label.textContent = stage.label;
+      label.style.cssText = 'max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+      btn.append(thumb, label);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showStage(i);
+      });
+      row.append(btn);
+      prepButtons.push(btn);
+    });
+    updatePrepState();
+    positionPrepPanel();
   };
 
   let scale = 1;
@@ -604,11 +725,8 @@ const createModal = ({
     preloadImageZoomSrc(srcs[index + 1]);
   };
 
-  const setImageSourceForIndex = (index) => {
-    const fullSrc = srcs[index];
-    const previewSrc = previewSrcs[index] || fullSrc;
-    img.alt = alts[index] || `Image ${index + 1} of ${srcs.length}`;
-    renderCaption(index);
+  const loadImage = (index, fullSrc, previewSrc, alt) => {
+    img.alt = alt;
 
     if (previewSrc) {
       img.src = previewSrc;
@@ -642,6 +760,37 @@ const createModal = ({
       fullImg.onload?.();
     }
   };
+
+  const setImageSourceForIndex = (index) => {
+    currentStage = 0;
+    renderCaption(index);
+    renderPrep(index);
+    loadImage(
+      index,
+      srcs[index],
+      previewSrcs[index] || srcs[index],
+      alts[index] || `Image ${index + 1} of ${srcs.length}`
+    );
+  };
+
+  function showStage(stage) {
+    const items = prep[currentIndex] ?? [];
+    const count = items.length + 1;
+    currentStage = ((stage % count) + count) % count;
+    resetViewState();
+    if (currentStage === 0) {
+      loadImage(
+        currentIndex,
+        srcs[currentIndex],
+        previewSrcs[currentIndex] || srcs[currentIndex],
+        alts[currentIndex] || `Image ${currentIndex + 1} of ${srcs.length}`
+      );
+    } else {
+      const item = items[currentStage - 1];
+      loadImage(currentIndex, item.src, item.previewSrc, item.alt);
+    }
+    updatePrepState();
+  }
 
   const setCurrentIndex = (nextIndex) => {
     const clamped = clampIndex(nextIndex);
@@ -930,6 +1079,11 @@ const createModal = ({
       close();
       return;
     }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && prep[currentIndex]?.length) {
+      e.preventDefault();
+      showStage(currentStage + (e.key === 'ArrowDown' ? 1 : -1));
+      return;
+    }
     if (!hasNav) return;
     if (e.key === 'ArrowLeft') navigate(-1);
     if (e.key === 'ArrowRight') navigate(1);
@@ -948,6 +1102,7 @@ const createModal = ({
     window.removeEventListener('touchcancel', onTouchCancel);
     window.removeEventListener('resize', setModalHeight);
     window.removeEventListener('resize', fitImageToBox);
+    window.removeEventListener('resize', positionPrepPanel);
     modal.removeEventListener('wheel', onWheel);
     document.removeEventListener('keydown', onKeyDown);
 
@@ -979,6 +1134,7 @@ const createModal = ({
     thumbStrip?.remove();
     topFade.remove();
     caption?.remove();
+    prepPanel?.remove();
     loadingIndicator.remove();
     document.body.style.overflow = '';
     toolbar.remove();
@@ -1171,6 +1327,10 @@ const createModal = ({
   }
   dialog.append(toolbar);
   if (caption) dialog.append(caption);
+  if (prepPanel) {
+    dialog.append(prepPanel);
+    window.addEventListener('resize', positionPrepPanel);
+  }
   dialog.append(loadingIndicator, modal);
 
   // inert keeps Tab and screen readers inside the viewer, which aria-modal alone doesn't.
@@ -1182,6 +1342,7 @@ const createModal = ({
       inertedSiblings.push(el);
     }
     btnClose.focus({ preventScroll: true });
+    positionPrepPanel();
   };
 
   return { show };
@@ -1194,6 +1355,7 @@ export function openImageZoom(src, {
   previewSrcs = [],
   alts = [],
   captions = [],
+  prep = [],
   onCaptionSelect,
   onIndexChange,
   onClose,
@@ -1209,6 +1371,7 @@ export function openImageZoom(src, {
     previewSrcs: allPreviewSrcs,
     alts,
     captions,
+    prep,
     onCaptionSelect,
     onIndexChange,
     onClose,

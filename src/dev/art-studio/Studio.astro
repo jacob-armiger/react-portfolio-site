@@ -28,6 +28,14 @@ const studioPieces: StudioPiece[] = await Promise.all(
             subjects: (info.subjects ?? []).filter((s) => subjectKeys.includes(s)),
             title: info.title ?? "",
             alt: info.alt ?? "",
+            story: info.story ?? "",
+            prep: await Promise.all(
+                piece.prep.map(async (p) => ({
+                    file: p.file,
+                    label: p.label ?? "",
+                    thumb: (await getImage({ src: p.image, format: "webp", width: 160 })).src,
+                })),
+            ),
             generatedAlt: generatedAlt(piece.medium, piece.date),
             published: info.published,
         };

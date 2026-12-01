@@ -26,22 +26,28 @@ const selectedWorks = getSelectedWork().map(({ image, alt }) => {
 });
 
 // Splits the pieces into columns that end as level as possible, keeping the
-// sequence within each column. Every split is tried (3^n), which stays fast for
-// a short Selected Work list. A piece's height per unit of column width is
-// 1 / ratio; gap is the column gap in the same units.
+// sequence within each column. Every split is tried (3^n), skipping any that can't
+// beat the best so far, which gives the same result as trying them all. A piece's
+// height per unit of column width is 1 / ratio; gap is the column gap in the same units.
 const toColumns = (count: number, gap: number) => {
     const heights = selectedWorks.map((work) => 1 / work.aspectRatio);
+    // Height still to place from each piece on, gaps included.
+    const remaining = heights.map((_, i) =>
+        heights.slice(i).reduce((sum, h) => sum + h + gap, 0),
+    );
     const totals = new Array(count).fill(0);
     const counts = new Array(count).fill(0);
     const pick: number[] = [];
     let best = { spread: Infinity, pick: [] as number[] };
     const place = (i: number) => {
+        const ends = totals.map((total, c) => total + gap * Math.max(counts[c] - 1, 0));
+        const spread = Math.max(...ends) - Math.min(...ends);
         if (i === heights.length) {
-            const ends = totals.map((total, c) => total + gap * Math.max(counts[c] - 1, 0));
-            const spread = Math.max(...ends) - Math.min(...ends);
             if (spread < best.spread) best = { spread, pick: [...pick] };
             return;
         }
+        // The tallest column never shrinks, and the shortest can grow by at most what's left.
+        if (spread - remaining[i] >= best.spread) return;
         for (let c = 0; c < count; c++) {
             // Columns are interchangeable until they hold something.
             if (counts[c] === 0 && c > 0 && counts[c - 1] === 0) break;

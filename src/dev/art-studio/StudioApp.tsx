@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ART_PROJECTS } from "../../config/art";
 import { guessDate, type DateSource } from "./fileDate";
 
 export interface StudioPiece {
@@ -10,6 +11,9 @@ export interface StudioPiece {
     title: string;
     subjects: string[];
     alt: string;
+    story: string;
+    /** In viewer order, each with a small preview. */
+    prep: { file: string; label: string; thumb: string }[];
     /** Alt text the site generates when none is written, before any title. */
     generatedAlt: string;
     published?: string;
@@ -28,7 +32,8 @@ interface Props {
     problems: string[];
 }
 
-type Entry = { title: string; subjects: string[]; alt: string };
+type PrepItem = { file: string; label: string };
+type Entry = { title: string; subjects: string[]; alt: string; story: string; prep: PrepItem[] };
 
 interface Draft {
     selected: string[];
@@ -170,7 +175,14 @@ function restoreDraft(saved: Draft): Draft {
         const exists = (key: string) => key in saved.pieces;
         const pieces = { ...saved.pieces };
         for (const [key, entry] of Object.entries(stored.pieces ?? {})) {
-            if (exists(key)) pieces[key] = { ...saved.pieces[key], ...entry };
+            if (!exists(key)) continue;
+            const savedPrep = saved.pieces[key].prep;
+            // Prep images added or removed since keep the stored order for the rest.
+            const prep = [
+                ...(entry.prep ?? []).filter((p) => savedPrep.some((s) => s.file === p.file)),
+                ...savedPrep.filter((s) => !(entry.prep ?? []).some((p) => p.file === s.file)),
+            ];
+            pieces[key] = { ...saved.pieces[key], ...entry, prep };
         }
         let selected = saved.selected;
         if (stored.selected) {
@@ -247,7 +259,16 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
         () => ({
             selected,
             pieces: Object.fromEntries(
-                pieces.map((p) => [p.key, { title: p.title, subjects: p.subjects, alt: p.alt }]),
+                pieces.map((p) => [
+                    p.key,
+                    {
+                        title: p.title,
+                        subjects: p.subjects,
+                        alt: p.alt,
+                        story: p.story,
+                        prep: p.prep.map(({ file, label }) => ({ file, label })),
+                    },
+                ]),
             ),
         }),
         [pieces, selected],
@@ -353,6 +374,23 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
         else fail(new Error(`${fileName(key)} is no longer in Recently deleted.`));
     };
 
+    const addPrep = (piece: StudioPiece, files: File[]) => {
+        const form = new FormData();
+        form.append("key", piece.key);
+        files.forEach((file) => form.append("files", file));
+        return changeThenReload(
+            { text: `Added ${plural(files.length, "prep image")} to ${fileName(piece.key)}.` },
+            () => post("/__studio/prep", { body: form }),
+        ).catch(fail);
+    };
+
+    const removePrep = (piece: StudioPiece, file: string) => {
+        if (!confirm(`Remove this prep image from ${fileName(piece.key)}?`)) return;
+        return changeThenReload({ text: `Removed a prep image from ${fileName(piece.key)}.` }, () =>
+            postJson("/__studio/prep-remove", { key: piece.key, file }),
+        ).catch(fail);
+    };
+
     const cleanUp = () =>
         changeThenReload({ text: "Cleaned up art.json." }, () =>
             postJson("/__studio/save", { pieces: {} }),
@@ -409,7 +447,10 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
                 : f.subjects.every((s) => entry.subjects.includes(s))) &&
             (!f.noAlt || !entry.alt) &&
             (!f.selectedOnly || saved.selected.includes(p.key)) &&
-            (!query || [p.key, entry.title, entry.alt].some((t) => t.toLowerCase().includes(query)))
+            (!query ||
+                [p.key, entry.title, entry.alt, entry.story].some((t) =>
+                    t.toLowerCase().includes(query),
+                ))
         );
     };
     /** How many pieces would show with this change to the filters. */
@@ -648,6 +689,8 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
                                         onToggleSelected={() => toggleSelected(piece.key)}
                                         onDelete={() => deletePiece(piece)}
                                         onPreview={() => setPreview(piece)}
+                                        onAddPrep={(files) => addPrep(piece, files)}
+                                        onRemovePrep={(file) => removePrep(piece, file)}
                                     />
                                 ))}
                             </ul>
@@ -724,6 +767,8 @@ function CategoryChips({
     );
 }
 
+const isProject = (subject: string) => (ART_PROJECTS.subjects as string[]).includes(subject);
+
 const toggleIn = (list: string[], key: string) =>
     list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
 
@@ -787,6 +832,8 @@ function PieceCard({
     onToggleSelected,
     onDelete,
     onPreview,
+    onAddPrep,
+    onRemovePrep,
 }: {
     piece: StudioPiece;
     entry: Entry;
@@ -800,6 +847,8 @@ function PieceCard({
     onToggleSelected: () => void;
     onDelete: () => void;
     onPreview: () => void;
+    onAddPrep: (files: File[]) => void;
+    onRemovePrep: (file: string) => void;
 }) {
     const ring = highlighted
         ? "ring-4 ring-sky-400"
@@ -866,6 +915,27 @@ function PieceCard({
                         <span className="text-xs text-neutral-400">shows under Other</span>
                     )}
                 </div>
+                {(entry.subjects.some(isProject) || entry.story) && (
+                    <label className="flex flex-col gap-1 text-xs text-neutral-500">
+                        Story, shown under the caption
+                        <textarea
+                            rows={2}
+                            value={entry.story}
+                            placeholder="Who it was for, or what it's about"
+                            onChange={(e) => onChange(() => ({ story: e.target.value }))}
+                            className={`${field} resize-y`}
+                        />
+                    </label>
+                )}
+                {(entry.subjects.some(isProject) || entry.prep.length > 0) && (
+                    <PrepEditor
+                        items={entry.prep}
+                        thumbs={Object.fromEntries(piece.prep.map((p) => [p.file, p.thumb]))}
+                        onChange={(prep) => onChange(() => ({ prep }))}
+                        onAdd={onAddPrep}
+                        onRemove={onRemovePrep}
+                    />
+                )}
                 <label className="flex flex-col gap-1 text-xs text-neutral-500">
                     Alt text
                     <textarea
@@ -884,6 +954,101 @@ function PieceCard({
                 </button>
             </div>
         </li>
+    );
+}
+
+function PrepEditor({
+    items,
+    thumbs,
+    onChange,
+    onAdd,
+    onRemove,
+}: {
+    items: PrepItem[];
+    thumbs: Record<string, string>;
+    onChange: (items: PrepItem[]) => void;
+    /** Uploads right away, unlike the labels and order, which wait for Save. */
+    onAdd: (files: File[]) => void;
+    onRemove: (file: string) => void;
+}) {
+    const move = (from: number, to: number) => {
+        const list = [...items];
+        const [item] = list.splice(from, 1);
+        list.splice(to, 0, item);
+        onChange(list);
+    };
+    return (
+        <div className="flex flex-col gap-1.5 text-xs text-neutral-500">
+            <span>Prep work, shown beside the piece in the viewer</span>
+            {items.length > 0 && (
+                <ol className="flex gap-2 overflow-x-auto pb-1">
+                    {items.map((item, i) => (
+                        <li key={item.file} className="flex w-20 shrink-0 flex-col gap-1">
+                            <img
+                                src={thumbs[item.file]}
+                                alt=""
+                                className="h-20 w-20 rounded bg-neutral-200 object-cover"
+                            />
+                            <input
+                                type="text"
+                                value={item.label}
+                                placeholder={`Prep ${i + 1}`}
+                                aria-label={`Label for prep image ${i + 1}`}
+                                onChange={(e) =>
+                                    onChange(
+                                        items.map((other) =>
+                                            other === item
+                                                ? { ...other, label: e.target.value }
+                                                : other,
+                                        ),
+                                    )
+                                }
+                                className={`${field} px-1.5 py-0.5 text-xs`}
+                            />
+                            <div className="flex items-center justify-between">
+                                <button
+                                    type="button"
+                                    onClick={() => move(i, i - 1)}
+                                    disabled={i === 0}
+                                    aria-label={`Move prep image ${i + 1} earlier`}
+                                    className="px-1 disabled:opacity-30">
+                                    ←
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => onRemove(item.file)}
+                                    aria-label={`Remove prep image ${i + 1}`}
+                                    className="px-1 hover:text-red-700">
+                                    ×
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => move(i, i + 1)}
+                                    disabled={i === items.length - 1}
+                                    aria-label={`Move prep image ${i + 1} later`}
+                                    className="px-1 disabled:opacity-30">
+                                    →
+                                </button>
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+            )}
+            <label className="cursor-pointer self-start rounded-md border border-dashed border-neutral-300 px-2.5 py-1 hover:border-neutral-500 hover:text-neutral-800">
+                + Add prep images
+                <input
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp,image/tiff"
+                    className="sr-only"
+                    onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = "";
+                        if (files.length > 0) onAdd(files);
+                    }}
+                />
+            </label>
+        </div>
     );
 }
 

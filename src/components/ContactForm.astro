@@ -300,15 +300,24 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
                 if (open) (options.find((o) => o.ariaSelected === "true") ?? options[0]).focus();
             };
 
-            const choose = (option) => {
+            const pick = (option) => {
                 select.value = option.dataset.value;
                 select.dispatchEvent(new Event("change", { bubbles: true }));
                 triggerLabel.textContent = option.dataset.value;
                 triggerLabel.classList.remove("text-base", "text-ink-muted");
                 options.forEach((o) => o.setAttribute("aria-selected", String(o === option)));
+            };
+
+            const choose = (option) => {
+                pick(option);
                 setOpen(false);
                 trigger.focus();
             };
+
+            // Links can preselect a subject: /contact?subject=commission
+            const linked = new URLSearchParams(window.location.search).get("subject")?.toLowerCase();
+            const linkedOption = options.find((o) => o.dataset.value.toLowerCase() === linked);
+            if (linkedOption && !select.value) pick(linkedOption);
 
             trigger.addEventListener("click", () => setOpen(listbox.hidden));
             trigger.addEventListener("keydown", (event) => {
