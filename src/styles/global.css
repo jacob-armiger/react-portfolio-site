@@ -54,6 +54,7 @@
     /* Fills: hover and selection tints. */
     --color-tint: color-mix(in srgb, var(--color-ink) var(--alpha-tint), transparent);
     --color-tint-strong: color-mix(in srgb, var(--color-ink) var(--alpha-tint-strong), transparent);
+    --color-mark: color-mix(in srgb, var(--color-ink) var(--alpha-mark), transparent);
 
     /* Framed-image hairline (blog cards, article covers, carousels). Does not flip:
        it reads against the image's edge rather than the page, and a light rule
@@ -88,6 +89,7 @@
         --alpha-underline: 40%;
         --alpha-tint: 5%;
         --alpha-tint-strong: 10%;
+        --alpha-mark: 15%;
         /* Dark-mode art thumbnails sit slightly dimmed until hovered. */
         --thumb-dim: 0.9;
         /* One frame on every page: nav column + the home page's max-w-6xl, so the
@@ -158,6 +160,7 @@
         --alpha-underline: 29%;
         --alpha-tint: 4%;
         --alpha-tint-strong: 7%;
+        --alpha-mark: 17%;
         --plate-accent: #ddd8b7;
         /* One warm-olive family (OKLCH hue 90-100) stepping by value: deep ink 0.27,
            ink 0.42, paper 0.77, light 0.93; the page sits at 0.245, hue 110. Ink is as

@@ -1,0 +1,61 @@
+<div
+    id="search-tips"
+    role="tooltip"
+    popover="manual"
+    class="absolute inset-auto m-0 bg-page font-serif text-[13px]/tight text-balance text-ink-muted">
+    Search and filter in plain words, or try typing <i>index</i> or <i>verbose</i>
+</div>
+
+<script>
+    const tip = document.getElementById("search-tips");
+    const bar = document.querySelector<HTMLElement>("[data-book-filter]");
+    const input = bar?.querySelector("input");
+    const field = input?.closest("label");
+    const SHOW_DELAY = 700;
+    const HIDE_DELAY = 60;
+
+    if (tip && bar && input && field) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let open = false;
+
+        const place = () => {
+            const anchor = bar.getBoundingClientRect();
+            const gap = parseFloat(getComputedStyle(bar).marginBottom);
+            tip.style.maxWidth = `${anchor.width}px`;
+            tip.style.top = `${anchor.bottom + (gap - tip.offsetHeight) / 2 + scrollY}px`;
+            tip.style.left = `${anchor.left + scrollX}px`;
+        };
+
+        const show = () => {
+            if (open) return;
+            open = true;
+            tip.showPopover();
+            place();
+        };
+
+        const hide = () => {
+            clearTimeout(timer);
+            if (open) tip.hidePopover();
+            open = false;
+        };
+
+        const later = (action: () => void, delay: number) => {
+            clearTimeout(timer);
+            timer = setTimeout(action, delay);
+        };
+
+        field.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && later(show, SHOW_DELAY));
+        field.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && later(hide, HIDE_DELAY));
+        // The only way to see it on a touch screen.
+        input.addEventListener("focus", () => !input.value && later(show, SHOW_DELAY));
+        // Clear returns focus to the input, but nobody clearing a search needs the tips.
+        bar.addEventListener("click", (e) => (e.target as Element).closest("button") && hide());
+        input.addEventListener("blur", hide);
+        input.addEventListener("input", hide);
+        tip.addEventListener("pointerenter", () => clearTimeout(timer));
+        tip.addEventListener("pointerleave", () => later(hide, HIDE_DELAY));
+        document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
+        // Moved rather than hidden: a phone's keyboard opening counts as a resize.
+        addEventListener("resize", () => open && place());
+    }
+</script>

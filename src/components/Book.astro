@@ -26,12 +26,14 @@ const monthRead = (month: "long" | "short") => {
     id={`book-${book.data.id}`}
     data-read={dateRead ? dateRead.slice(0, 7).replace("/", "-") : undefined}
     class:list={["book scroll-mt-20 cursor-default text-ink-muted lg:scroll-mt-8", review ? "mb-12" : "book--brief mb-8"]}>
-    <h2
-        id={`book-${book.data.id}-title`}
-        data-book-heading
-        class="book__title font-serif text-lg font-semibold leading-[1.45] text-ink"
-    >{title}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
-    <p data-book-heading class="book__author text-base"><span class="book__by">by </span>{book.data.Author}</p>
+    <div class="book__heading">
+        <h2
+            id={`book-${book.data.id}-title`}
+            data-book-heading
+            class="book__title font-serif text-lg font-semibold leading-[1.45] text-ink"
+        >{title}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
+        <p data-book-heading class="book__author text-base"><span class="book__by">by </span>{book.data.Author}</p>
+    </div>
 
     {
         review && (
@@ -185,6 +187,10 @@ const monthRead = (month: "long" | "short") => {
             border-top: 1px solid var(--color-rule);
         }
 
+        & .book--brief + .book:not(.book--brief) {
+            margin-top: 0;
+        }
+
         & :is(.book__title, .book__author, .book__meta, .review) {
             font-size: inherit;
             font-weight: 400;
@@ -196,23 +202,19 @@ const monthRead = (month: "long" | "short") => {
             display: none;
         }
 
-        & .book__month--short {
+        & .book__month--short,
+        & [data-series-matched] .book__series {
             display: inline;
+            color: inherit;
         }
 
         & .book__meta {
             display: contents;
         }
 
-        & .book:not(:has([aria-expanded="true"])) :is(.book__title, .book__author) {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        & .book__title,
         & .book__author {
-            grid-column: 1;
+            font-size: 13px;
+            color: var(--color-ink-muted);
         }
 
         & .book__rating {
@@ -221,10 +223,17 @@ const monthRead = (month: "long" | "short") => {
         }
 
         & .review-toggle {
-            display: block;
+            display: grid;
             grid-area: 1 / 3;
-            align-self: center;
+            align-self: start;
+            align-content: center;
+            height: 1lh;
             color: var(--color-ink-muted);
+        }
+
+        /* Keeps the tap area inside its own row and the page. */
+        & .review-toggle::after {
+            inset: -7px -12px -7px -20px;
         }
 
         & .review-frame {
@@ -258,32 +267,42 @@ const monthRead = (month: "long" | "short") => {
     @media (width >= 40rem) {
         :global([data-view="index"]) {
             & .book {
-                grid-template-columns: minmax(0, 1fr) 176px 72px 30px 14px;
+                grid-template-columns: minmax(0, 1fr) 72px 30px 14px;
                 column-gap: 14px;
                 padding-block: 9px;
                 line-height: 1.55;
             }
 
-            & .book__author {
-                grid-area: 1 / 2;
-            }
-
             & .book__date {
                 display: block;
-                grid-area: 1 / 3;
+                grid-area: 1 / 2;
                 text-align: right;
             }
 
             & .book__rating {
-                grid-area: 1 / 4;
+                grid-area: 1 / 3;
             }
 
             & .review-toggle {
-                grid-area: 1 / 5;
+                grid-area: 1 / 4;
             }
 
             & .review {
                 margin-right: 44px;
+            }
+        }
+    }
+
+    @media (width >= 48rem) {
+        :global([data-view="index"]) {
+            & .book__title {
+                display: inline;
+                margin-right: 10px;
+            }
+
+            /* Kept whole, so an author that doesn't fit beside the title starts the next line. */
+            & .book__author {
+                display: inline-block;
             }
         }
     }

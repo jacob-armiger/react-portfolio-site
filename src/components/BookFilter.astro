@@ -20,10 +20,11 @@
         <!-- Not smaller than 16px: iOS zooms the page when a smaller field is focused. -->
         <input
             type="search"
-            placeholder="A title, an author, a year…"
+            placeholder="5 star books by Hemingway…"
+            aria-describedby="search-tips"
             autocomplete="off"
             spellcheck="false"
-            class="min-w-0 grow appearance-none bg-transparent py-2 font-serif text-base text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+            class="min-w-0 grow appearance-none bg-transparent py-2 font-serif text-base text-ink outline-none placeholder:text-field [&::-webkit-search-cancel-button]:hidden"
         />
     </label>
 
@@ -49,7 +50,8 @@
 
 <style is:global>
     ::highlight(book-search) {
-        background-color: var(--color-tint-strong);
+        background-color: var(--color-mark);
+        color: var(--color-ink);
     }
 </style>
 
@@ -57,10 +59,19 @@
     import { parseBookQuery } from "../utils/bookQuery";
     import { closestWords } from "../utils/closestWords";
 
+    const SMART_SEARCH: boolean = true;
+    const MODEL_URL = "/models/book-search.bin";
+
     // Shorter queries match nearly everything, so they filter without opening reviews.
     const MIN_REVEAL_LENGTH = 3;
 
-    // Unlisted: typing one of these switches the layout instead of searching.
+    // In nearly every review, so beside other words they don't explain a match.
+    const SMALL_WORDS = new Set("the and for from with was are but not you his her".split(" "));
+
+    // How long a word being typed may match nothing before that is shown.
+    const EMPTY_DELAY = 300;
+
+    // Typing one of these switches the layout instead of searching.
     const VIEWS = ["index", "verbose"];
 
     // Folds case, accents and curly quotes one character at a time, so offsets still
@@ -72,6 +83,17 @@
             .replace(/[“”]/g, '"')
             .replace(/[\u00e0-\u024f]/g, (c) => c.normalize("NFD")[0]);
 
+    const collapse = (text: string) => text.replace(/\s+/g, " ");
+
+    /** Takes the "quoted phrases" out of a search. A quote still being typed runs to the end. */
+    const splitQuotes = (search: string) => {
+        const parts = search.split('"');
+        return {
+            phrases: parts.filter((_, i) => i % 2).map((part) => collapse(part).trim()).filter(Boolean),
+            rest: parts.filter((_, i) => i % 2 === 0).join(" "),
+        };
+    };
+
     const root = document.querySelector<HTMLElement>("[data-book-filter]");
     const list = document.querySelector<HTMLElement>("[data-book-list]");
     const input = root?.querySelector("input");
@@ -82,12 +104,17 @@
         const books = [...list.querySelectorAll<HTMLElement>(".book")].map((el) => {
             const review = el.querySelector<HTMLElement>("[data-book-review]");
             const heading = [...el.querySelectorAll<HTMLElement>("[data-book-heading]")];
+            const rating = el.querySelector<HTMLElement>("[data-rating]")?.dataset.rating;
             return {
                 el,
+                title: heading[0]?.textContent ?? "",
+                author: heading[1]?.textContent?.replace(/^by /, "") ?? "",
+                review: review?.textContent ?? "",
                 fields: review ? [...heading, review] : heading,
                 headingText: fold(heading.map((field) => field.textContent).join("\n")),
+                seriesText: fold(el.querySelector(".book__series")?.textContent ?? ""),
                 reviewText: fold(review?.textContent ?? ""),
-                rating: Number(el.querySelector<HTMLElement>("[data-rating]")?.dataset.rating),
+                rating: rating ? Number(rating) : null,
                 read: el.dataset.read ?? "",
                 toggle: el.querySelector<HTMLElement>("[data-review-toggle]"),
             };
@@ -102,8 +129,23 @@
         );
         const reviewWords = new Set(books.flatMap(({ reviewText }) => wordsIn(reviewText)));
 
-        const contains = (book: (typeof books)[number], word: string) =>
-            book.headingText.includes(word) || book.reviewText.includes(word);
+        type Book = (typeof books)[number];
+        interface Term {
+            typed: string;
+            words: string[];
+        }
+        interface Results {
+            shown: Book[];
+            terms: Term[];
+            /** Highlighted as well, but never a reason to open a review. */
+            marks: string[];
+            active: boolean;
+        }
+
+        // Only a quoted phrase can run across the uneven spacing in some author names.
+        const has = (text: string, word: string) =>
+            text.includes(word) || (SMART_SEARCH && word.includes(" ") && collapse(text).includes(word));
+        const contains = (book: Book, word: string) => has(book.headingText, word) || has(book.reviewText, word);
 
         // Only a word found nowhere is treated as a typo, and titles and authors are tried first.
         const spellings = (term: string) => {
@@ -131,51 +173,105 @@
             const ranges = textNodes.flatMap((node) => {
                 const text = fold(node.textContent ?? "");
                 return terms.flatMap((term) => {
-                    const found: Range[] = [];
-                    for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + term.length)) {
+                    const pattern = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+                    return Array.from(text.matchAll(new RegExp(pattern, "g")), ({ 0: match, index }) => {
                         const range = new Range();
-                        range.setStart(node, at);
-                        range.setEnd(node, at + term.length);
-                        found.push(range);
-                    }
-                    return found;
+                        range.setStart(node, index);
+                        range.setEnd(node, index + match.length);
+                        return range;
+                    });
                 });
             });
             CSS.highlights.set("book-search", new Highlight(...ranges));
         };
 
         // A title wins a place too, so "1984" is the book and "2024" is the year.
-        const onDate = (book: (typeof books)[number], { typed, read }: ReturnType<typeof parseBookQuery>["dates"][number]) =>
+        const onDate = (book: Book, { typed, read }: ReturnType<typeof parseBookQuery>["dates"][number]) =>
             read.test(book.read) || book.headingText.includes(typed);
 
-        const apply = () => {
+        const plainSearch = (search: string, phrases: Term[]): Results => {
+            const query = parseBookQuery(search);
+            const { ratings } = query;
+            const dates = query.dates.filter((date) => books.some((book) => onDate(book, date)));
+            const unknownDates = query.dates.filter((date) => !dates.includes(date)).map(({ typed }) => typed);
+            const words = [...query.terms, ...unknownDates].map((typed) => ({ typed, words: spellings(typed) }));
+            const terms = [...words, ...phrases];
+            return {
+                shown: books.filter(
+                    (book) =>
+                        (!ratings || (book.rating !== null && ratings.includes(book.rating))) &&
+                        dates.every((date) => onDate(book, date)) &&
+                        terms.every(({ words }) => words.some((word) => contains(book, word))),
+                ),
+                terms,
+                marks: dates.map(({ typed }) => typed),
+                active: terms.length > 0 || dates.length > 0 || ratings !== null,
+            };
+        };
+
+        const loadSmartSearch = async () => {
+            const [{ loadModel }, { createLabeler }, { interpret }, { searchBooks }] = await Promise.all([
+                import("../utils/bookSearch/model"),
+                import("../utils/bookSearch/spelling"),
+                import("../utils/bookSearch/interpret"),
+                import("../utils/bookSearch/matchBooks"),
+            ]);
+            const label = createLabeler(await loadModel(MODEL_URL), books);
+            return (search: string) => {
+                const filters = interpret(label(search));
+                return filters.length ? searchBooks(filters, books) : null;
+            };
+        };
+        let findBooks: Awaited<ReturnType<typeof loadSmartSearch>> | undefined;
+
+        /** Null when the plain search should answer instead. */
+        const smartSearch = (search: string, phrases: Term[]): Results | null => {
+            const whole = collapse(search).trim();
+            if (!findBooks || !whole || books.some((book) => has(book.headingText, whole))) return null;
+            try {
+                const found = findBooks(search);
+                const shown = found?.books.filter((book) => phrases.every(({ typed }) => contains(book, typed)));
+                if (!found || !shown?.length) return null;
+                const marks = found.names.filter((name) => name.length >= MIN_REVEAL_LENGTH);
+                return { shown, terms: [...found.terms, ...phrases], marks, active: true };
+            } catch {
+                return null;
+            }
+        };
+
+        let emptyTimer: ReturnType<typeof setTimeout> | undefined;
+
+        const apply = (settled = false) => {
+            clearTimeout(emptyTimer);
             const word = input.value.trim().toLowerCase();
             if (VIEWS.includes(word)) {
                 list.dataset.view = word;
                 input.value = "";
             }
 
-            const query = parseBookQuery(fold(input.value));
-            const { ratings } = query;
-            const dates = query.dates.filter((date) => books.some((book) => onDate(book, date)));
-            const unknownDates = query.dates.filter((date) => !dates.includes(date)).map(({ typed }) => typed);
-            const terms = [...query.terms, ...unknownDates].map((typed) => ({ typed, words: spellings(typed) }));
-            const active = terms.length > 0 || dates.length > 0 || ratings !== null;
-            const shown = books.filter(
-                (book) =>
-                    (!ratings || ratings.includes(book.rating)) &&
-                    dates.every((date) => onDate(book, date)) &&
-                    terms.every(({ words }) => words.some((word) => contains(book, word))),
-            );
+            const typed = fold(input.value);
+            const { phrases, rest } = SMART_SEARCH ? splitQuotes(typed) : { phrases: [], rest: typed };
+            const quoted = phrases.map((phrase) => ({ typed: phrase, words: [phrase] }));
+            const { shown, terms, marks, active } = smartSearch(rest, quoted) ?? plainSearch(rest, quoted);
+
+            clear.hidden = !active;
+
+            // Half a word often matches nothing, so the last results stay until the typing pauses.
+            if (findBooks && active && !shown.length && !settled && /\S$/.test(input.value)) {
+                emptyTimer = setTimeout(apply, EMPTY_DELAY, true);
+                return;
+            }
 
             // Removed rather than hidden: the gaps between entries depend on which are adjacent.
             list.replaceChildren(...shown.map((book) => book.el));
 
-            const revealing = terms.filter(({ typed }) => typed.length >= MIN_REVEAL_LENGTH);
+            const longEnough = terms.filter(({ typed }) => typed.length >= MIN_REVEAL_LENGTH);
+            const telling = longEnough.filter(({ typed }) => !SMALL_WORDS.has(typed));
+            const revealing = telling.length ? telling : longEnough;
+            const onlyInReview = (book: Book, { words }: Term) =>
+                !words.some((word) => has(book.headingText, word)) && words.some((word) => has(book.reviewText, word));
             const matched = new Set(
-                shown
-                    .filter((book) => revealing.some(({ words }) => !words.some((word) => book.headingText.includes(word))))
-                    .map((book) => book.toggle),
+                shown.filter((book) => revealing.some((term) => onlyInReview(book, term))).map((book) => book.toggle),
             );
             books.forEach(({ toggle }) => {
                 if (!toggle) return;
@@ -183,13 +279,15 @@
                     if (opened.has(toggle)) reveal(toggle, false);
                 } else if (toggle.getAttribute("aria-expanded") !== "true") reveal(toggle, true);
             });
-            highlight(
-                shown.flatMap((book) => book.fields),
-                [...revealing.flatMap(({ words }) => words), ...dates.map(({ typed }) => typed)],
-            );
+            const marked = [...revealing.flatMap(({ words }) => words), ...marks];
+            // The index view leaves the series out, unless nothing else in the row explains the match.
+            shown.forEach(({ el, headingText, seriesText }) => {
+                const row = headingText.replace(seriesText, "");
+                el.toggleAttribute("data-series-matched", marked.some((word) => has(seriesText, word) && !has(row, word)));
+            });
+            highlight(shown.flatMap((book) => book.fields), marked);
 
             count.textContent = !active ? "" : shown.length === 1 ? "1 book" : `${shown.length || "No"} books`;
-            clear.hidden = !active;
         };
 
         const reset = () => {
@@ -197,7 +295,20 @@
             apply();
         };
 
-        input.addEventListener("input", apply);
+        if (SMART_SEARCH) {
+            const load = () =>
+                loadSmartSearch()
+                    .then((find) => {
+                        findBooks = find;
+                        if (input.value.trim()) apply();
+                    })
+                    // Without a model the plain search simply carries on.
+                    .catch(() => {});
+            if (document.activeElement === input) load();
+            else input.addEventListener("focus", load, { once: true });
+        }
+
+        input.addEventListener("input", () => apply());
         input.addEventListener("keydown", (e) => e.key === "Escape" && reset());
         clear.addEventListener("click", () => {
             reset();
