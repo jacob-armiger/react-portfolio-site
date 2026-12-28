@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import Book from "../components/Book.astro";
+import BookFilter from "../components/BookFilter.astro";
 import RatingScale from "../components/RatingScale.astro";
 import Layout from "../layouts/Layout.astro";
 
@@ -15,11 +16,13 @@ const readings: CollectionEntry<"books">[] = collection.sort(
 
 <Layout title="Books" description="Books Jacob has read lately, with ratings and short reviews.">
     <main id="main" class="site-main page-top mx-auto w-full max-w-2xl">
-        <h1 class="page-title mb-8">
+        <h1 class="page-title mb-4">
             Recent Readings and Impressions
         </h1>
 
-        <div class="grid max-w-[50em] grid-cols-1">
+        <BookFilter />
+
+        <div data-book-list class="grid max-w-[50em] grid-cols-1">
             {
                 readings.map((book) => {
                     return <Book book={book} />;

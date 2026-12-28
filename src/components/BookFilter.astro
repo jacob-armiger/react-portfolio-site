@@ -1,0 +1,201 @@
+---
+const RATINGS = [1, 2, 3, 4, 5];
+---
+
+<search
+    data-book-filter
+    class="book-filter mb-10 flex flex-wrap items-center gap-x-5 border-rule-strong sm:border-b sm:has-[input:focus]:border-ink">
+    <label
+        class="flex min-w-0 grow basis-56 items-center gap-2.5 border-rule-strong text-ink-muted max-sm:border-b max-sm:has-[input:focus]:border-ink">
+        <span class="sr-only">Search books and reviews</span>
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            class="shrink-0">
+            <circle cx="7" cy="7" r="5"></circle>
+            <path d="m11 11 3.5 3.5"></path>
+        </svg>
+        <!-- Not smaller than 16px: iOS zooms the page when a smaller field is focused. -->
+        <input
+            type="search"
+            placeholder="Search books and reviews"
+            autocomplete="off"
+            spellcheck="false"
+            class="min-w-0 grow appearance-none bg-transparent py-2 font-serif text-base text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+        />
+    </label>
+
+    <div class="flex items-center gap-2.5 font-sans text-xs text-ink-muted max-sm:order-1 max-sm:ml-auto">
+        <span role="status" data-filter-count></span>
+        <button
+            type="button"
+            data-filter-clear
+            hidden
+            class="-mx-2 rounded-xs px-2 py-3 font-medium hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink">
+            Clear
+        </button>
+    </div>
+
+    <div role="group" aria-label="Filter by rating" class="-mr-2 flex items-center font-sans text-xs text-ink-muted">
+        <span aria-hidden="true" class="mr-1.5">Rating</span>
+        {
+            RATINGS.map((n) => (
+                <button
+                    type="button"
+                    data-filter-rating={n}
+                    aria-pressed="false"
+                    aria-label={`Rated ${n} out of 5`}
+                    class="rounded-xs px-2 py-3 tabular-nums underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink aria-pressed:font-semibold aria-pressed:text-ink aria-pressed:underline">
+                    {n}
+                </button>
+            ))
+        }
+    </div>
+</search>
+
+<style>
+    @media (scripting: none) {
+        .book-filter {
+            display: none;
+        }
+    }
+</style>
+
+<style is:global>
+    ::highlight(book-search) {
+        background-color: var(--color-tint-strong);
+    }
+</style>
+
+<script>
+    // Shorter queries match nearly everything, so they filter without opening reviews.
+    const MIN_REVEAL_LENGTH = 3;
+
+    // Folds case, accents and curly quotes one character at a time, so offsets still
+    // line up with the original text for highlighting.
+    const fold = (text: string) =>
+        text
+            .toLowerCase()
+            .replace(/[‘’]/g, "'")
+            .replace(/[“”]/g, '"')
+            .replace(/[\u00e0-\u024f]/g, (c) => c.normalize("NFD")[0]);
+
+    const root = document.querySelector<HTMLElement>("[data-book-filter]");
+    const list = document.querySelector<HTMLElement>("[data-book-list]");
+    const input = root?.querySelector("input");
+    const count = root?.querySelector<HTMLElement>("[data-filter-count]");
+    const clear = root?.querySelector<HTMLButtonElement>("[data-filter-clear]");
+
+    if (root && list && input && count && clear) {
+        const books = [...list.querySelectorAll<HTMLElement>(".book")].map((el) => {
+            const review = el.querySelector<HTMLElement>("[data-book-review]");
+            const heading = [...el.querySelectorAll<HTMLElement>("[data-book-heading]")];
+            return {
+                el,
+                fields: review ? [...heading, review] : heading,
+                headingText: fold(heading.map((field) => field.textContent).join("\n")),
+                reviewText: fold(review?.textContent ?? ""),
+                rating: el.querySelector<HTMLElement>("[data-rating]")?.dataset.rating,
+                toggle: el.querySelector<HTMLElement>("[data-review-toggle]"),
+            };
+        });
+        const ratingButtons = [...root.querySelectorAll<HTMLElement>("[data-filter-rating]")];
+        const opened = new Set<HTMLElement>();
+        let rating: string | undefined;
+
+        const reveal = (toggle: HTMLElement, expanded: boolean) => {
+            toggle.dispatchEvent(new CustomEvent("review:expand", { detail: expanded }));
+            if (expanded) opened.add(toggle);
+            else opened.delete(toggle);
+        };
+
+        const highlight = (fields: HTMLElement[], terms: string[]) => {
+            if (!CSS.highlights) return;
+            const textNodes = fields.flatMap((field) => {
+                const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+                const nodes: Node[] = [];
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                return nodes;
+            });
+            const ranges = textNodes.flatMap((node) => {
+                const text = fold(node.textContent ?? "");
+                return terms.flatMap((term) => {
+                    const found: Range[] = [];
+                    for (let at = text.indexOf(term); at !== -1; at = text.indexOf(term, at + term.length)) {
+                        const range = new Range();
+                        range.setStart(node, at);
+                        range.setEnd(node, at + term.length);
+                        found.push(range);
+                    }
+                    return found;
+                });
+            });
+            CSS.highlights.set("book-search", new Highlight(...ranges));
+        };
+
+        const apply = () => {
+            const terms = fold(input.value).split(/\s+/).filter(Boolean);
+            const active = terms.length > 0 || rating !== undefined;
+            const shown = books.filter(
+                (book) =>
+                    (rating === undefined || book.rating === rating) &&
+                    terms.every((term) => book.headingText.includes(term) || book.reviewText.includes(term)),
+            );
+
+            // Removed rather than hidden: the gaps between entries depend on which are adjacent.
+            list.replaceChildren(...shown.map((book) => book.el));
+
+            const revealing = terms.filter((term) => term.length >= MIN_REVEAL_LENGTH);
+            const matched = new Set(
+                shown
+                    .filter((book) => revealing.some((term) => !book.headingText.includes(term)))
+                    .map((book) => book.toggle),
+            );
+            books.forEach(({ toggle }) => {
+                if (!toggle) return;
+                if (!matched.has(toggle)) {
+                    if (opened.has(toggle)) reveal(toggle, false);
+                } else if (toggle.getAttribute("aria-expanded") !== "true") reveal(toggle, true);
+            });
+            highlight(
+                shown.flatMap((book) => book.fields),
+                revealing,
+            );
+
+            ratingButtons.forEach((button) =>
+                button.setAttribute("aria-pressed", String(button.dataset.filterRating === rating)),
+            );
+            count.textContent = !active ? "" : shown.length === 1 ? "1 book" : `${shown.length || "No"} books`;
+            clear.hidden = !active;
+        };
+
+        const reset = () => {
+            input.value = "";
+            rating = undefined;
+            apply();
+        };
+
+        input.addEventListener("input", apply);
+        input.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape" || !input.value) return;
+            input.value = "";
+            apply();
+        });
+        ratingButtons.forEach((button) =>
+            button.addEventListener("click", () => {
+                rating = button.dataset.filterRating === rating ? undefined : button.dataset.filterRating;
+                apply();
+            }),
+        );
+        clear.addEventListener("click", () => {
+            reset();
+            input.focus();
+        });
+    }
+</script>
