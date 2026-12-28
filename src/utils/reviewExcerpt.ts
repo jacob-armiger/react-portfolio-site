@@ -1,48 +1,24 @@
-import bestLines from "../assets/bestLines.json";
+const LONG = 380;
+const MIN_OPENING = 150;
+const MAX_OPENING = 290;
+const FALLBACK_OPENING = 240;
 
-const CONTEXT = 90;
-const MAX_SENTENCE = 130;
+// Neither reads well just before an ellipsis.
+const LOOSE_END = /[\s.,;:!?(—-]+$|\s(?:the|a|an|and|or|but|of|to|from|in|on|with|where|that|is|as|he|by|for)$/i;
 
-export interface ReviewPart {
-    text: string;
-    role: "line" | "context" | "cut";
+/** Splits a long review into the opening shown at first and the rest, which is empty for a short one. */
+export function splitReview(review: string) {
+    if (review.length <= LONG) return { opening: review, rest: "" };
+    let opening = review.slice(0, openingEnd(review));
+    while (LOOSE_END.test(opening)) opening = opening.replace(LOOSE_END, "");
+    return { opening, rest: review.slice(opening.length) };
 }
 
-/** Splits a review around its best line, or its opening sentence when none has been picked. */
-export function excerptReview(id: string, review: string): ReviewPart[] {
-    const picked = (bestLines as Record<string, string>)[id];
-    const line = picked && review.includes(picked) ? picked : (review.match(/^.+?[.!?](?=\s|$)/s)?.[0] ?? review);
-    const start = review.indexOf(line);
-    const before = review.slice(0, start);
-    const after = review.slice(start + line.length);
-
-    const from = contextStart(before);
-    const to = contextEnd(after);
-
-    const parts: ReviewPart[] = [
-        { text: before.slice(0, from), role: "cut" },
-        { text: before.slice(from), role: "context" },
-        { text: line, role: "line" },
-        { text: after.slice(0, to), role: "context" },
-        { text: after.slice(to), role: "cut" },
-    ];
-    return parts.filter((part) => part.text);
-}
-
-function contextStart(before: string) {
-    // Trimmed so a line that opens a paragraph still gets the sentence before it.
-    const paragraph = before.trimEnd().lastIndexOf("\n") + 1;
-    const sentences = [...before.matchAll(/[.!?]["”)]?\s+(?=\S)/g)].map((m) => m.index + m[0].length);
-    const sentence = [paragraph, ...sentences]
-        .filter((at) => at >= paragraph && before.length - at <= MAX_SENTENCE)
-        .find((at) => at < before.length);
-    if (sentence !== undefined) return sentence;
-    return Math.max(paragraph, before.indexOf(" ", before.length - CONTEXT) + 1);
-}
-
-function contextEnd(after: string) {
-    const newline = after.indexOf("\n");
-    const paragraph = newline === -1 ? after.length : newline;
-    if (paragraph <= MAX_SENTENCE) return paragraph;
-    return after.lastIndexOf(" ", CONTEXT);
+function openingEnd(review: string) {
+    const paragraph = review.indexOf("\n");
+    if (paragraph >= 100 && paragraph <= MAX_OPENING) return paragraph;
+    const sentences = [...review.slice(0, MAX_OPENING + 1).matchAll(/(?<!\b(?:Mr|Mrs|Ms|Dr|St))[.!?][)”"]?(?=\s)/g)]
+        .map((match) => match.index + 1)
+        .filter((end) => end > MIN_OPENING);
+    return sentences.at(-1) ?? review.lastIndexOf(" ", FALLBACK_OPENING);
 }

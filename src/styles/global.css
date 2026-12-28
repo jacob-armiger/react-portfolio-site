@@ -43,7 +43,6 @@
     --color-ink-soft: color-mix(in srgb, var(--color-ink) var(--alpha-ink-soft), transparent);
     --color-ink-muted: color-mix(in srgb, var(--color-ink) var(--alpha-ink-muted), transparent);
     --color-ink-faint: color-mix(in srgb, var(--color-ink) var(--alpha-ink-faint), transparent);
-    --color-ink-dim: color-mix(in srgb, var(--color-ink) var(--alpha-ink-dim), transparent);
     /* Lines: hairline separators, stronger separators, outline-button borders and
        their hover, form-field borders, link underlines. */
     --color-rule: color-mix(in srgb, var(--color-ink) var(--alpha-rule), transparent);
@@ -81,7 +80,6 @@
         --alpha-ink-soft: 85%;
         --alpha-ink-muted: 70%;
         --alpha-ink-faint: 60%;
-        --alpha-ink-dim: 45%;
         --alpha-rule: 15%;
         --alpha-rule-strong: 20%;
         --alpha-control: 25%;
@@ -152,7 +150,6 @@
         --alpha-ink-soft: 91%;
         --alpha-ink-muted: 82%;
         --alpha-ink-faint: 74%;
-        --alpha-ink-dim: 35%;
         --alpha-rule: 11%;
         --alpha-rule-strong: 15%;
         --alpha-control: 20%;

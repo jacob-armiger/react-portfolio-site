@@ -22,7 +22,7 @@ const readings: CollectionEntry<"books">[] = collection.sort(
 
         <BookFilter />
 
-        <div data-book-list class="grid max-w-[50em] grid-cols-1">
+        <div data-book-list data-view="verbose" class="grid max-w-[50em] grid-cols-1">
             {
                 readings.map((book) => {
                     return <Book book={book} />;

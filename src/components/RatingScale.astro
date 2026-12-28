@@ -1,6 +1,6 @@
 ---
 // One tooltip shared by every [data-rating] button on the page.
-const SCALE = ["I did not like it", "It was okay", "I liked it", "I really liked it", "I loved it"];
+import { RATING_SCALE } from "../utils/ratingScale";
 ---
 
 <div
@@ -9,7 +9,7 @@ const SCALE = ["I did not like it", "It was okay", "I liked it", "I really liked
     popover="manual"
     class="absolute inset-auto m-0 rounded-xs border border-rule-strong bg-page px-3 py-2 font-sans text-[11px] leading-relaxed text-ink-muted">
     {
-        SCALE.map((meaning, i) => (
+        RATING_SCALE.map((meaning, i) => (
             <p data-score={i + 1} class="flex gap-2 data-current:font-medium data-current:text-ink">
                 <span class="tabular-nums">{i + 1}</span> {meaning}
             </p>
@@ -25,6 +25,8 @@ const SCALE = ["I did not like it", "It was okay", "I liked it", "I really liked
     if (tip) {
         let current: HTMLElement | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let touching = false;
+        let dismissing = false;
 
         const hide = () => {
             clearTimeout(timer);
@@ -46,7 +48,8 @@ const SCALE = ["I did not like it", "It was okay", "I liked it", "I really liked
             const above = anchor.top - tip.offsetHeight - GAP;
             const top = above >= GAP ? above : anchor.bottom + GAP;
             tip.style.top = `${top + scrollY}px`;
-            tip.style.left = `${Math.max(GAP, anchor.right - tip.offsetWidth) + scrollX}px`;
+            const right = document.documentElement.clientWidth - tip.offsetWidth - GAP;
+            tip.style.left = `${Math.min(anchor.left, right) + scrollX}px`;
         };
 
         // Delayed so the pointer can cross the gap onto the tooltip.
@@ -61,14 +64,27 @@ const SCALE = ["I did not like it", "It was okay", "I liked it", "I really liked
             button.addEventListener("focus", () => button.matches(":focus-visible") && show(button));
             button.addEventListener("blur", hide);
             // Safari doesn't focus a tapped button, so touch needs its own path.
-            button.addEventListener("click", () => show(button));
+            button.addEventListener("click", () => (touching && button === current ? hide() : show(button)));
         });
         tip.addEventListener("pointerenter", () => clearTimeout(timer));
         tip.addEventListener("pointerleave", hideSoon);
         document.addEventListener("pointerdown", (e) => {
-            const target = e.target as Node;
-            if (!tip.contains(target) && !current?.contains(target)) hide();
+            const target = e.target as Element;
+            touching = e.pointerType !== "mouse";
+            dismissing = false;
+            if (!current || tip.contains(target) || current.contains(target)) return;
+            hide();
+            dismissing = touching && !target.closest("a, button, input");
         });
+        // A tap that only closes the tooltip shouldn't also open the review under it.
+        document.addEventListener(
+            "click",
+            (e) => {
+                if (dismissing) e.stopPropagation();
+                dismissing = false;
+            },
+            true,
+        );
         document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
         addEventListener("resize", hide);
     }

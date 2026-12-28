@@ -20,20 +20,20 @@
         <!-- Not smaller than 16px: iOS zooms the page when a smaller field is focused. -->
         <input
             type="search"
-            placeholder="A title, a year, a rating…"
+            placeholder="A title, an author, a year…"
             autocomplete="off"
             spellcheck="false"
             class="min-w-0 grow appearance-none bg-transparent py-2 font-serif text-base text-ink outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
         />
     </label>
 
-    <div class="flex shrink-0 items-center gap-2.5 font-sans text-xs text-ink-muted">
+    <div class="flex shrink-0 items-center gap-2.5 text-[15px] text-ink-muted">
         <span role="status" data-filter-count></span>
         <button
             type="button"
             data-filter-clear
             hidden
-            class="-mx-2 rounded-xs px-2 py-3 font-medium hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink">
+            class="-mx-2 rounded-xs px-2 py-2 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink">
             Clear
         </button>
     </div>
@@ -59,6 +59,9 @@
 
     // Shorter queries match nearly everything, so they filter without opening reviews.
     const MIN_REVEAL_LENGTH = 3;
+
+    // Unlisted: typing one of these switches the layout instead of searching.
+    const VIEWS = ["index", "verbose"];
 
     // Folds case, accents and curly quotes one character at a time, so offsets still
     // line up with the original text for highlighting.
@@ -146,6 +149,12 @@
             read.test(book.read) || book.headingText.includes(typed);
 
         const apply = () => {
+            const word = input.value.trim().toLowerCase();
+            if (VIEWS.includes(word)) {
+                list.dataset.view = word;
+                input.value = "";
+            }
+
             const query = parseBookQuery(fold(input.value));
             const { ratings } = query;
             const dates = query.dates.filter((date) => books.some((book) => onDate(book, date)));

@@ -5,6 +5,8 @@ const LEAD = "(?:\\b(?:read|finished)\\s+)?(?:\\b(?:in|from|during)\\s+)?";
 
 // "4/5", "4 stars", "4+", "rated 4", and the same while still being typed.
 const RATING = /(?<![\w/#.-])(?:rat(?:ed|ing):?\s*([1-5])(\+?)(?:\s*\/\s*5)?|([1-5])(?:\s*\/(?:\s*5)?|(\+)(?:\s*stars?)?|[\s-]*stars?|\s+sta?$)|(★{1,5}))(?![\w/])/g;
+const NUMBERS = ["one", "two", "three", "four", "five"];
+const SPELLED_RATING = new RegExp(`\\b(${NUMBERS.join("|")})(?=[\\s-]+(?:stars?\\b|sta?$))`, "g");
 const MONTH_YEAR = new RegExp(`${LEAD}\\b(?:(${MONTH})\\.?,?\\s+(${YEAR})|(${YEAR})\\s+(${MONTH}))\\b`, "g");
 const ONE_YEAR = new RegExp(`${LEAD}(?<![\\w#'-])(${YEAR})(?![\\w'-])`, "g");
 // Short forms, "may" and "march" are too easily ordinary words to count without a year.
@@ -21,6 +23,9 @@ export interface BookQuery {
 
 /** Picks the ratings and dates out of a lowercased search, leaving the words. */
 export function parseBookQuery(search: string): BookQuery {
+    // Next to other words a lone digit is more likely part of a title or series.
+    if (/^\s*[1-5]\s*$/.test(search)) return { ratings: [Number(search)], dates: [], terms: [] };
+
     let ratings: BookQuery["ratings"] = null;
     const dates: BookQuery["dates"] = [];
     const monthNumber = (name: string) =>
@@ -31,6 +36,7 @@ export function parseBookQuery(search: string): BookQuery {
     };
 
     const rest = search
+        .replace(SPELLED_RATING, (word) => String(NUMBERS.indexOf(word) + 1))
         .replace(RATING, (_, rated, ratedUp, score, scoreUp, stars) => {
             const lowest = Number(rated ?? score ?? stars.length);
             ratings = ratedUp || scoreUp ? [1, 2, 3, 4, 5].filter((n) => n >= lowest) : [lowest];
