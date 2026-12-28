@@ -1,0 +1,1135 @@
+# Sentence shapes. Plain words are O, {slots} are filled by generate-searches.mjs, [words|LABEL] are fixed.
+# "@weight N" sets how often the shapes below it are drawn, "@keep" also keeps them out of the validation set.
+
+# What visitors type most
+@weight 28 @keep
+{quality}
+{quality} books
+{quality} {author}
+{quality} books by {author}
+{quality} books {in date}
+{quality} ones
+{quality} reads {in date}
+any {quality} books
+anything {quality}
+anything {quality} {in date}
+which books were {quality}
+which ones did you think were {quality}
+{quality} [or|OR] {quality} books
+{quality} {author} {year}
+@weight 170 @keep
+{title}
+@weight 125 @keep
+{author}
+@weight 42 @keep
+{title} [review|REVIEWED]
+{title} rating
+{title} rating
+{title} {author}
+{title} by {author}
+{author} books
+{stars}
+{star} books
+{author} {star}
+{author} {stars}
+@weight 45 @keep
+{author} {star}
+{author} {stars}
+{star} {author}
+{stars} {author}
+{author} {stars>}
+{stars>} {author}
+{author} {stars&}
+{best} {author}
+{author} {best}
+{title} {stars}
+{star} {text}
+{star} {year}
+{year} {stars}
+{year} {stars>}
+{author} you {loved}
+{date} {best}
+{best} {text}
+{star} {date}
+{stars>} {date}
+@weight 14 @keep
+{date}
+books read {in date}
+{date} books
+{best} books
+{best} books {in date}
+{faves}
+{faves} {in date}
+{year} {star}
+{star} {year}
+{stars} {year}
+{author} {year}
+{best} {year}
+{best} of {year}
+{best} {author}
+{best} {author} book
+{author} [reviews|REVIEWED]
+{author} [review|REVIEWED]
+{author} ratings
+{author} rating
+{author} rating
+{title} [reviews|REVIEWED]
+[review|REVIEWED] of {title}
+{title} {year}
+{title} {year}
+{title} {stars}
+{title} stars
+{title} book
+{title} {rev}
+{text}
+{text} books
+books about {text}
+books by {author}
+{star} books by {author}
+{star} {author}
+{stars>}
+{stars>}
+{stars>}
+{author} {stars>}
+{stars>} {year}
+{date>}
+{date>}
+{date>}
+{author} {date>}
+did you like {title}
+did you like {title}?
+did you read {title}
+have you read {title}
+what did you think of {title}
+what did you give {title}
+what did you rate {title}
+when did you read {title}
+when did you read {title}?
+{author} [or|OR] {author}
+{author} [or|OR] {author}
+{author} and {author}
+{rev}
+{undated}
+{unrev}
+{date-}
+{date-}
+{date-}
+{author} {date-}
+{star} {date-}
+{stars-}
+{author} {stars-}
+{stars-} {year}
+@weight 4 @keep
+{title} date
+{title} date read
+{title} score
+{title} rated
+{title} thoughts
+{title} opinion
+{title} how many stars
+{title} when read
+{title} {in date}
+rating {title}
+rating of {title}
+rating for {title}
+rate {title}
+stars for {title}
+score for {title}
+your rating of {title}
+your thoughts on {title}
+thoughts on {title}
+opinion on {title}
+your opinion of {title}
+how many stars for {title}
+how many stars does {title} have
+how would you rate {title}
+how did you rate {title}
+how did you like {title}
+did you enjoy {title}?
+did you finish {title}
+have you finished {title}
+have you read {title}?
+what did you say about {title}
+what did you write about {title}
+what star rating did {title} get
+what year did you read {title}
+when was {title} read
+was {title} good
+was {title} any good?
+is {title} good
+is {title} worth it
+is {title} worth reading
+should i read {title}
+should i read {title}?
+{title} worth reading
+{title} good or bad
+{title}?
+{author}?
+{author} book
+{author} novels
+all {author}
+all {author} books
+any {author}
+any {author} books
+books {author}
+by {author}
+{digit} and {star}
+{stars&}
+{stars&} books
+{stars&} {author}
+{stars&} {year}
+{star&}
+{star&} books
+{star&} books by {author}
+books rated {digit&}
+rated {digit&}
+{author} {stars&}
+{author} rated {digit&}
+{author} and {author} {stars}
+books by {author} and {author}
+{author}, {author}
+{star|} books
+{stars|}
+{year} and {year}
+books from {year} and {year}
+{year} [or|OR] {year}
+{title} and {title}
+{title} [or|OR] {title}
+{author} {rev}
+{author} {unrev}
+{year} {rev}
+{star} {rev}
+{author} [not|NOT] {title}
+{author} [but not|NOT] {title}
+books [not|NOT] by {author}
+[no|NOT] {author}
+{stars-} books
+{date-} books
+{star} {text}
+{text} {author}
+{text} {year}
+{best} {text} books
+books you {loved}
+books i {loved}
+{loved}
+{loved} books
+{okay} books
+{year} {stars>}
+{stars>} books
+books {stars>}
+rated {stars>}
+books {date>}
+read {date>}
+books read {date>}
+{star} {date>}
+{digit} {author}
+{author} {digit}
+rated {digit}
+{author} rated {digit}
+{year} rated {digit}
+
+# How chatty people ask
+@weight 0.8
+what'd you think of {title}
+what'd you give {title}
+whatd you rate {title}
+wdyt of {title}
+wdyt about {title}
+u read {title}?
+did u read {title}
+did u like {title}
+did u like {title}?
+have u read {title}
+have u read any {author}
+u ever read {author}
+ever read {title}?
+you read {title} yet?
+you read {author}?
+ya read {title}
+how'd you like {title}
+how good is {title}
+how good was {title}
+how bad was {title}
+was {title} as good as people say
+does {title} hold up
+is {title} overrated
+is {title} on the list
+is {title} here
+is {title} in here
+is there {title}
+got {title}?
+got any {author}
+do you have {title}?
+do you have {title} in there
+do you own {title}
+do you recommend {title}
+would you recommend {title}?
+would you recommend {author}
+would you read {title} again
+i heard {title} is great
+i heard about {title}
+i just read {title}
+i just finished {title}
+i'm reading {title} right now
+i'm about to start {title}
+thinking about reading {title}
+thinking of picking up {title}
+tell me about {title}
+tell me more about {title}
+tell me what you gave {title}
+tell me when you read {title}
+whats {title} rated
+what's {title} about
+what is {title} about
+whats the rating on {title}
+what's your rating for {title}
+whats your take on {title}
+your take on {title}
+your verdict on {title}
+verdict on {title}
+hows {title}
+how is {title}
+how was {title}?
+that one book {title}
+i think it's called {title}
+it's called {title}
+something called {title}
+the one by {author}
+that guy {author}
+that {author} book
+that {author} book you {loved}
+anything from {author}
+whatcha got by {author}
+what do you have by {author}
+what do you have from {date}
+what do you have {date>}
+what have you got by {author}
+what {author} books have you read
+what {author} have you read
+what {author} books are {stars}
+what else by {author}
+what else did {author} write
+how many by {author}
+how many {stars}
+how many {star} books
+how many books {in date}
+how many did you read {in date}
+how many books have you given {stars}
+how many are {unrev}
+whats {stars}
+whats {best}
+what's {best} {in date}
+what's {best} by {author}
+what are the {best} ones
+which are {best}
+which one's {best}
+which one is your {best}
+which is your {best}
+which do you {like}
+which {author} do you {like}
+stuff by {author}
+stuff from {date}
+stuff rated {digit}
+stuff you {loved} {in date}
+stuff you gave {stars}
+books that got {stars}
+books that got a {digit}
+anything that got {stars}
+anything {stars>}
+anything rated {stars>}
+anything you {loved}
+anything you {loved} by {author}
+anything by {author} you {loved}
+the ones you {loved}
+the ones you gave {stars}
+the ones from {date}
+the ones by {author}
+the {best} {author}
+the {best} of {author}
+the {best} of the {best}
+your {best} read {in date}
+your {best} reads
+your {best} reads {in date}
+your {best} {author} book
+your {star} reads
+your {star} books {in date}
+your {rev} books
+his {best} books
+her {best} books
+my {best} reads {in date}
+my {star} books
+my {author} books
+all the {best} books
+all the {star} {author} books
+all the stuff from {date}
+{author} stuff
+{author} stuff you {loved}
+{author} {best}
+{author} {best} books
+{author} you {loved}
+{author} but {best}
+{author} but only {stars>}
+{author} only {star}
+{author} from {date}
+{author} read {in date}
+{author} in the {date}
+{author} plus {author}
+{author} & {author}
+{author} & {author} {star}
+{author} and {author} {in date}
+{author} and {author} {stars>}
+{star} {author} and {author}
+{star&} {text} books
+{star&} {in date}
+{star&} [or|OR] {rev}
+{stars&} {in date}
+{stars&} {date>}
+{stars&} by {author}
+{stars&} books {in date}
+{digit} & {stars}
+{digit}, {digit} and {stars}
+rated {digit&} {in date}
+rated {digit&} by {author}
+everything {digit&} {in date}
+books you gave {digit&}
+books you [loved|RATING] and [liked|RATING]
+books you [liked|RATING] and [loved|RATING] {in date}
+[loved|RATING] and [really liked|RATING]
+[loved|RATING] [or|OR] [liked|RATING]
+{best} and {best} books
+{best} and {best} {in date}
+rating {year}
+rating {digit} {year}
+rating {digit} {author}
+{author} rating {digit}
+{author} rating {stars>}
+{year} rating {digit}
+{year} ratings
+{year} rating {stars>}
+stars {digit}
+{star} rating
+{star} ratings
+{star} rating {year}
+{star} rated
+{star} rated books
+{star} rated {author} books
+{digit} rated books
+{star} [reviews|REVIEWED]
+only {star}
+only {stars}
+only {star} books
+just {star}
+just the {star} books
+just {author}
+only {author}
+only {year}
+just {year}
+{star} please
+{stars} {in date}
+{stars} {author}
+{stars} from {author}
+{stars} by {author}
+{stars} {date>}
+{stars} {date-}
+{stars>} {star}
+{stars>} from {author}
+{stars>} from {year}
+{stars>} rating
+{stars>} ratings
+{stars>} rated
+{year} {best}
+{year} {best} books
+{year} {author}
+{year} {title}
+{year} {text}
+{year} {text} books
+{date} {star}
+{date} {author}
+{date} {rev}
+{date} {stars>}
+{date} [reviews|REVIEWED]
+{date} {star} books
+{date} and {date}
+{date} {best}
+
+# Asking about one book
+@weight 0.6
+what did you think of {title}?
+what did you think about {title}
+what did you think of {title} by {author}
+what do you say about {title}
+what did you rate {title}?
+what rating did you give {title}
+how many stars did you give {title}?
+how many stars did {title} get
+how was {title}
+did you enjoy {title}
+did you read {title}?
+did you ever read {title}
+have you read {title} by {author}?
+have you read {title} yet
+have you read {author}?
+have you read any {author}?
+have you read anything by {author}
+ever read {author}
+is {title} on here?
+is {title} any good
+is {title} [reviewed|REVIEWED]
+is {title} in your list
+where is {title}
+when did you finish {title}
+who wrote {title}?
+who is the author of {title}
+which book is {title}
+why did you give {title} {stars}
+why did you rate {title} {stars}
+the one called {title}
+the book called {title}
+a book named {title}
+{title} - {author}
+{title}, {author}
+{author} - {title}
+{author}: {title}
+{author's} {title}
+{author} {title}
+{title} {author} {stars}
+{series} books
+{title} the book
+{the series} books
+book {title}
+title {title}
+title: {title}
+title is {title}
+author: {author}
+author {author}
+author is {author}
+written by {author}
+the author {author}
+[review|REVIEWED] for {title}
+your [review|REVIEWED] of {title}
+show me your [review|REVIEWED] of {title}
+read the {title} [review|REVIEWED]
+[reviews|REVIEWED] of {author} books
+[reviews|REVIEWED] of books by {author}
+did you [review|REVIEWED] {title}
+{title}, {title}
+{title} vs {title}
+books like {title}
+books similar to {title}
+something like {title}
+anything like {author}
+more like {title}
+more by {author}
+more from {author}
+more {author}
+other books by {author}
+other {author} books
+the rest of {title}
+all of {title}
+all {series} books in order
+the whole {series} series
+{series} series
+{the series} series
+{series} series {in date}
+first {series} book
+sequel to {title}
+
+# Ratings
+@weight 1
+what are your {best} books?
+what is your {best} book
+what's your {best} book?
+which books did you give {stars}?
+which ones got {stars}
+which books are rated {digit}
+which books did you rate {digit}?
+which books did you rate {stars>}?
+which books did you rate {stars-}?
+what did you give {stars}
+what did you give a {digit}
+everything you gave {stars}
+everything you rated {stars}
+everything you {loved}
+all the books you gave a {digit}
+all the {star} ones
+the {star} ones
+the {star} books
+books rated {stars}
+books rated {digit}
+books rated a {digit}
+rated {stars}
+rating {digit}
+rating: {digit}
+rating {stars>}
+rating is {digit}
+rating of {digit}
+a rating of {stars>}
+ratings {stars>}
+stars {stars>}
+what books did you {like}?
+what did you {like}?
+what did you {like} {in date}?
+which books did you {like}
+which books did you {like} {in date}?
+which ones did you {like}
+what have you {loved}
+books that you {loved}
+stuff you {loved}
+ones i {loved}
+things i {loved} {in date}
+{author} books you {loved}
+do you have any {star} books by {author}?
+did you give anything {stars}?
+did you give any {author} books {stars}
+did {author} get any {stars}
+any {stars>} books by {author}?
+[didn't you like|RATING]
+which books [didn't you like|RATING]
+which books [didn't you like|RATING] {in date}
+what [didn't you like|RATING]?
+what did you [not like|RATING]
+which ones did you [not like|RATING] {in date}
+books you thought were {okay}
+books that were {okay}
+books that were just {okay}
+the {okay} ones
+it was {okay}
+{faves} by {author}
+{faves} of {year}
+your {faves}
+my {faves}
+your {faves} {in date}
+your {faves} {date>}
+what are your {faves}?
+what were your {faves} {in date}?
+what were your {best} books {in date}?
+what was your {best} book {in date}
+what was the {best} book you read {in date}?
+what's the {best} thing you read {in date}
+{best} books of {year}
+{best} {year} books
+{best} {author} books
+{best} book by {author}
+{best} {series} book
+{author's} {best}
+{author's} {best} book
+{author's} {best} books
+which {author} book is {best}
+which {author} did you {like}
+the {best} ones
+the {best} ones {in date}
+all time {best}
+all time {best} books
+{year} {faves}
+{date} {faves}
+{author} {faves}
+{unrevAdj} {faves}
+{faves} {unrevThat}
+{faves} {revThat}
+
+# Dates
+@weight 0.8
+what did you read {in date}?
+what did you read {date>}
+what did you read {date-}?
+what were you reading {in date}
+what were you reading back in {date}
+what have you read {in date}?
+what have you read {date>}?
+what have you finished {in date}
+what books did you finish {in date}?
+which books did you read {in date}?
+which books did you read {date>}?
+which books did you read {date-}
+which {author} books did you read {in date}?
+how many books did you read {in date}?
+how many {author} books have you read
+how many {star} books did you read {in date}
+did you read anything {in date}?
+did you read any {author} {in date}?
+books you read {in date}
+books read {date-}
+read {in date}
+read {date-}
+read {date}
+finished {in date}
+finished {date>}
+finished {date-}
+from {date}
+in {date}
+{date} reads
+{date} reading list
+{date} book list
+reading list {date}
+reading {in date}
+the {date} ones
+everything {in date}
+everything {date>}
+everything {date-}
+anything {date>}
+year {year}
+year: {year}
+date: {year}
+year {date>}
+your {date} reads
+my {date} books
+{date window}
+books {date window}
+books you read {date window}
+{author} {date window}
+{star} books {date window}
+{unrev} {date window}
+{author} {date-}
+{title} {date>}
+
+# Reviews and missing dates
+@weight 0.45
+which books have you [reviewed|REVIEWED]?
+which books did you [review|REVIEWED]?
+which books did you [review|REVIEWED] {in date}?
+which books did you [write about|REVIEWED]?
+which books [have reviews|REVIEWED]?
+which books [have a review|REVIEWED]
+which books [don't have a review|UNREVIEWED]?
+which books [don't have reviews|UNREVIEWED]
+which books [aren't reviewed|UNREVIEWED]?
+which books are [not reviewed|UNREVIEWED]?
+which books are [unreviewed|UNREVIEWED]?
+which books are [undated|UNDATED]?
+which books [have no date|UNDATED]
+which books [don't have a date|UNDATED]?
+which ones are you [missing a date|UNDATED] for
+which books [haven't you reviewed|UNREVIEWED]
+which books [haven't you reviewed|UNREVIEWED] {in date}
+what [haven't you reviewed|UNREVIEWED] yet?
+what have you [reviewed|REVIEWED] {in date}
+what did you [review|REVIEWED] {in date}?
+[reviewed|REVIEWED] {in date}
+[reviewed|REVIEWED] {date>}
+[reviews|REVIEWED] from {date}
+[reviews|REVIEWED] by {author}
+latest [reviews|REVIEWED]
+recent [reviews|REVIEWED]
+all [reviews|REVIEWED]
+all your [reviews|REVIEWED]
+only [reviews|REVIEWED]
+read your [reviews|REVIEWED]
+has {author} been [reviewed|REVIEWED]
+the {rev} ones
+the {unrev} ones
+the {undated} ones
+{unrev} ones
+{unrevAdj} {author}
+{unrevAdj} {series} books
+{unrevAdj} {star} books
+{unrevAdj} but {star}
+{star} but {unrev}
+{star} but {undated}
+{stars} but [not reviewed|UNREVIEWED]
+{stars} and [reviewed|REVIEWED]
+{stars} and [not reviewed|UNREVIEWED]
+[reviewed|REVIEWED] but {undated}
+[reviewed|REVIEWED] and {stars>}
+{unrev} and {undated}
+{undated} and {unrev}
+{undated} {unrev}
+{author} but only the [reviewed|REVIEWED] ones
+{author} but only {star}
+{title} but only the {star} ones
+{revAdj} [or|OR] {unrevAdj}
+{rev} [or|OR] {unrev}
+{unrev} [or|OR] {undated}
+{undated} [or|OR] {unrev}
+is anything {undated}
+{undated} {author}
+{undated} {author} books
+
+# Leaving things out
+@weight 0.55
+{title} [but not|NOT] {stars}
+{title} [not|NOT] {stars}
+{title} [not|NOT] rated {digit}
+{title} [except|NOT] the {star} ones
+{author} [except|NOT] {title}
+{author} [without|NOT] {title}
+{author} [excluding|NOT] {title}
+{author} [but not|NOT] {stars}
+{author} [but not|NOT] from {date}
+{author} [not|NOT] {in date}
+everything [except|NOT] {title}
+everything [except|NOT] {author}
+everything [but|NOT] {title}
+everything [but|NOT] {author}
+anything [but|NOT] {author}
+anything [not|NOT] by {author}
+books [not|NOT] by {author} [or|OR] {author}
+books [not|NOT] from {date}
+books [not|NOT] read {in date}
+books [not|NOT] rated {digit}
+books [not|NOT] rated {stars}
+books that [aren't|NOT] {star}
+books that [aren't|NOT] by {author}
+books that are [not|NOT] by {author}
+books that are [not|NOT] {star}
+books [without|NOT] {author}
+[not|NOT] {author}
+[not|NOT] {title}
+[not|NOT] {stars}
+[not|NOT] {date}
+[not|NOT] by {author}
+[not|NOT] from {date}
+[not|NOT] {in date}
+[no|NOT] {title}
+[no|NOT] {star} books
+[except|NOT] {author}
+[excluding|NOT] {title}
+[excluding|NOT] {star} books
+{date} [but not|NOT] {author}
+{date} [but not|NOT] {title}
+{date} [not|NOT] {author}
+{date} [without|NOT] {title}
+{date} [excluding|NOT] {stars}
+{star} books [not|NOT] by {author}
+{star} books [but not|NOT] {title}
+{star} books [except|NOT] {title}
+{star} [but not|NOT] {author}
+{unrev} [but not|NOT] {undated}
+{unrev} [but not|NOT] {author}
+{unrev} [but not|NOT] {star}
+{undated} [but not|NOT] {title}
+{rev} [but not|NOT] {star}
+{faves} [not|NOT] by {author}
+{faves} [except|NOT] {title}
+{author} [but not|NOT] {stars} [or|OR] {stars}
+[not|NOT] {author} [or|OR] {author}
+[not|NOT] {stars} [or|OR] {stars}
+[not|NOT] {undated}
+[not|NOT] {date>}
+[not|NOT] {stars>}
+{author} [not|NOT] {date>}
+{author} [not|NOT] {stars>}
+books [not|NOT] rated {stars>}
+[not|NOT] {unrevAdj}
+
+# Alternatives
+@weight 1.2
+{author} [or|OR] {author} {stars}
+{author} [or|OR] {author} {in date}
+books by {author} [or|OR] {author}
+books by either {author} [or|OR] {author}
+either {author} [or|OR] {author}
+{author}, {author} [or|OR] {author}
+{title} [or|OR] {author}
+{author} [or|OR] {title}
+{date} [or|OR] {date}
+from {year} [or|OR] {year}
+books from {year} [or|OR] {year}
+books read in {year} [or|OR] {year}
+read in either {year} [or|OR] {year}
+{year}, {year} [or|OR] {year}
+{star} [or|OR] {star}
+{star|} {author}
+{stars|} {in date}
+{author} {stars|}
+rated {digit|}
+rated {digit|} {in date}
+{stars} [or|OR] {rev}
+{stars} [or|OR] {unrev}
+{star} [or|OR] {undated}
+{faves} [or|OR] {stars>}
+books you [loved|RATING] [or|OR] [really liked|RATING]
+books you [liked|RATING] [or|OR] [loved|RATING]
+books you [hated|RATING] [or|OR] [didn't like|RATING]
+[liked|RATING] [or|OR] [loved|RATING]
+{unrev} [or|OR] {stars>}
+{text} [or|OR] {text}
+books about {text} [or|OR] {text}
+{author} [or|OR] {text}
+
+# "may", "march", "like", "star", "date", "last" and friends as ordinary words
+@weight 1
+what may i like
+books i may enjoy
+books i may like
+you may also like
+may i see your {best} books
+may i see the {star} ones
+may i see {title}
+may i see what you read {in date}
+what may be the {best} {author} book
+read in [may|DATE]
+read in [march|DATE]
+[may|DATE] books
+[march|DATE] reads
+[may|DATE]
+[march|DATE]
+books from [march|DATE]
+[march 2024|DATE] {author}
+[may 2024|DATE] {author}
+{author} [may 2024|DATE]
+{author} [march 2023|DATE]
+in [may|DATE] [or|OR] in [march|DATE]
+books about a [march|TEXT]
+the [march|TEXT] to [war|TEXT]
+[march|TEXT] on [washington|TEXT]
+[marching|TEXT] [soldiers|TEXT]
+the [last|TEXT] [chapter|TEXT]
+the [end|TEXT] of the [world|TEXT]
+the [first|TEXT] [chapter|TEXT]
+[movie|TEXT] [star|TEXT]
+[dating|TEXT] [advice|TEXT]
+going on a [date|TEXT]
+[blind|TEXT] [date|TEXT]
+[five|TEXT] [brothers|TEXT]
+[two|TEXT] [sisters|TEXT]
+the [year|TEXT] of the [plague|TEXT]
+books about [winter|TEXT]
+books about [summer|TEXT] [camp|TEXT]
+books about [hate|TEXT]
+books about [love|TEXT]
+books about [critics|TEXT]
+top 10 books
+top 10 books {in date}
+your top ten
+latest books
+newest first
+most recent books
+recently read
+recently read {author}
+oldest books
+your list
+your books
+show me everything
+show me all your books
+all books
+all the books you've read
+what have you read
+what have you been reading
+what do you read
+what should i read
+what should i read next?
+books
+book
+hello
+hi
+help
+search
+test
+
+# Plain text searches
+@weight 1.2
+{text} {text}
+{text} and {text}
+{text} in {text}
+{text} novels
+{text} stories
+books about {text} and {text}
+books on {text}
+a book about {text}
+that book about {text}
+anything about {text}?
+do you have anything about {text}?
+do you have any {text} books
+what books are about {text}?
+which books mention {text}
+which ones mention {text}?
+which [reviews|REVIEWED] mention {text}
+[reviews|REVIEWED] that mention {text}
+[reviews|REVIEWED] mentioning {text}
+[reviews|REVIEWED] about {text}
+[reviews|REVIEWED] with {text}
+books with {text}
+something with {text}
+one with {text}
+stories with {text}
+mentions {text}
+contains {text}
+where you mention {text}
+the one about {text}
+the one with the {text}
+{author} {text}
+{author} on {text}
+{author} books about {text}
+{author} and {text}
+{text} by {author}
+{text} books by {author}
+{text} {title}
+{title} {text}
+{title} and {text}
+{text} {in date}
+{text} books {in date}
+{text} {stars}
+{star} {text} books
+{star} books about {text}
+{best} {text}
+{best} books about {text}
+{best} book on {text}
+{unrevAdj} {text} books
+{revAdj} {text} books
+{text} {unrev}
+{text} {rev}
+{text} {undated}
+{undated} {text} books
+{text} {stars>}
+{text} {date>}
+{text} [but not|NOT] {text}
+{text} [not|NOT] {text}
+books [not|NOT] about {text}
+{text} [without|NOT] {text}
+{text} [but not|NOT] {author}
+[no|NOT] {text}
+{author} [but not|NOT] {text}
+
+# Chains
+@weight 0.4
+{star} {author} {year}
+{author} {year} {star}
+{author} {star} {year} {rev}
+{year} {star} {unrev}
+{year} {unrev} {author}
+{star} {author} books {in date}
+{star} books by {author} {in date}
+{star} books by {author} {date>}
+{stars>} books by {author} {date>}
+{stars>} by {author} {in date} {unrevThat}
+{stars>} {date>}
+{stars>} {in date}
+{stars>} {date-}
+{stars>} {author}
+{author} {stars>} {date>}
+{author} {stars-}
+{author} {stars-} {in date}
+{stars-} {date-}
+{stars-} books by {author}
+{stars-} books {in date}
+books by {author} rated {stars>} and read {date>}
+books by {author} that you gave {stars} {in date}
+books by {author} you read {in date} {unrevThat}
+books by {author} {in date} rated {stars-}
+{unrevAdj} books by {author} {date>} rated {stars>}
+{unrevAdj} {star} books {in date}
+{unrevAdj} {star} books by {author} {date>}
+{unrevAdj} books from {date} with {stars>}
+{revAdj} {author} books {date-}
+{revAdj} books {in date} with {stars>}
+{revAdj} {star} books {date>} [not|NOT] by {author}
+{best} {author} books {in date} {revThat}
+{best} books {in date} {unrevThat}
+{best} {unrevAdj} books {in date}
+{undated} books by {author} with {stars}
+{undated} {star} books by {author}
+{undatedThat} {author} books rated {stars>}
+books {undatedThat} [or|OR] {unrevThat}
+books {undatedThat} by {author}
+books {undatedThat} rated {stars>}
+books {revThat} rated {stars>} {in date}
+books {revThat} by {author} [or|OR] {author}
+{author} [or|OR] {author} {stars>} {date>}
+{author} [or|OR] {author} [but not|NOT] {title}
+{author} {in date} [but not|NOT] {stars}
+{author} [but not|NOT] {title} {in date}
+{title} {stars>} {unrev}
+{title} {stars>} {date>}
+{title} [but not|NOT] {star} and {unrev}
+{date>} {stars>} [but not|NOT] {author}
+{date>} {unrev}
+{date-} {unrev}
+{date-} {stars>}
+{date-} {author}
+{date-} [except|NOT] {author}
+everything {date>} [except|NOT] {author}
+everything by {author} [except|NOT] {title}
+everything by {author} {date>} [except|NOT] {title}
+i want {star} books {in date} [not|NOT] by {author}
+i'm looking for {unrevAdj} books you {loved}
+show me books you {loved} {in date}
+show me books you {loved} by {author}
+show me books by {author} you {loved} {date>}
+show me {stars>} {text} books {date>}
+find me a {star} {text} book {unrevThat}
+list {author} books {date-}, {stars>}
+{author}, {stars>}, {in date}
+{author}, {stars}, {unrev}
+{star}, {year}, {author}
+{year}, {rev}, {stars>}
+{year} & {star}
+
+# Stopped in the middle of typing
+@weight 1.2
+{author} [5 s|RATING]
+{author} [4 st|RATING]
+[5 s|RATING]
+[4 st|RATING]
+[3 sta|RATING]
+[5 st|RATING]
+[2 s|RATING]
+[1 st|RATING]
+{date} [5 st|RATING]
+{unrev} [5 st|RATING]
+books [before|LT]
+books [after|GT]
+[before|LT] [20|DATE]
+[after|GT] [20|DATE]
+[since|GTE] [20|DATE]
+[before|LT] [201|DATE]
+[after|GT] [202|DATE]
+{author} [20|DATE]
+{author} [202|DATE]
+{star} [202|DATE]
+{author} [before|LT] [20|DATE]
+{author} [after|GT] [20|DATE]
+{author} [before|LT]
+{author} [after|GT]
+{author} [since|GTE]
+books by
+books from
+{star} books by
+{star} books from
+{unrevAdj} books from
+{best} books of
+{best} books by
+books read in
+books rated
+rated
+{author} rated
+{title} [but not|NOT]
+{author} [but not|NOT]
+{author} [not|NOT]
+{author} [except|NOT]
+{star} [but not|NOT]
+{author} [or|OR]
+{author} [at least|GTE]
+[at least|GTE]
+[more than|GT]
+[less than|LT]
+[under|LT]
+[above|GT]
+[at least|GTE] {digit}
+[below|LT] {digit}
+[more than|GT] {digit}
+[between|RANGE] {year}
+[between|RANGE] {year} [and|RANGE]
+[between|RANGE] {year} [and|RANGE] [20|DATE]
+[between|RANGE] {digit}
+[between|RANGE] {digit} [and|RANGE]
+{digit} [to|RANGE]
+{year} [to|RANGE] [20|DATE]
+{year} [-|RANGE] [20|DATE]
+[4|RATING] [+|GTE] [s|RATING]
+[3|RATING] [+|GTE] [st|RATING]
+[last|DATE]
+books from [last|DATE]
+read [last|DATE]
+{digit}
+{date} {digit}
+{digit} books
+{author} and
+what did you
+what did you read in
+show me your
+{author} [not|NOT] {digit}
+[not|NOT]
+[except|NOT]
+books [without|NOT]
+{author} {date} [5 s|RATING]
+{star} {author} [2|DATE]

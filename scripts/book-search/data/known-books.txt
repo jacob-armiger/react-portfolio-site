@@ -1,0 +1,336 @@
+Pride and Prejudice | Jane Austen
+Emma | Jane Austen
+Persuasion | Jane Austen
+Jane Eyre | Charlotte Brontë
+Wuthering Heights | Emily Brontë
+Great Expectations | Charles Dickens
+Bleak House | Charles Dickens
+Middlemarch | George Eliot
+Moby-Dick | Herman Melville
+Frankenstein | Mary Shelley
+Dracula | Bram Stoker
+The Picture of Dorian Gray | Oscar Wilde
+Crime and Punishment | Fyodor Dostoevsky
+The Brothers Karamazov | Fyodor Dostoevsky
+Anna Karenina | Leo Tolstoy
+War and Peace | Leo Tolstoy
+Madame Bovary | Gustave Flaubert
+Les Misérables | Victor Hugo
+The Count of Monte Cristo | Alexandre Dumas
+Don Quixote | Miguel de Cervantes
+The Great Gatsby | F. Scott Fitzgerald
+Tender Is the Night | F. Scott Fitzgerald
+The Sun Also Rises | Ernest Hemingway
+The Old Man and the Sea | Ernest Hemingway
+A Moveable Feast | Ernest Hemingway
+The Grapes of Wrath | John Steinbeck
+East of Eden | John Steinbeck
+Of Mice and Men | John Steinbeck
+To Kill a Mockingbird | Harper Lee
+The Catcher in the Rye | J.D. Salinger
+Franny and Zooey | J.D. Salinger
+On the Road | Jack Kerouac
+Invisible Man | Ralph Ellison
+Their Eyes Were Watching God | Zora Neale Hurston
+Beloved | Toni Morrison
+Song of Solomon | Toni Morrison
+Sula | Toni Morrison
+The Color Purple | Alice Walker
+Go Tell It on the Mountain | James Baldwin
+Animal Farm | George Orwell
+Brave New World | Aldous Huxley
+A Clockwork Orange | Anthony Burgess
+The Handmaid's Tale | Margaret Atwood
+Oryx and Crake | Margaret Atwood
+Alias Grace | Margaret Atwood
+Mrs Dalloway | Virginia Woolf
+To the Lighthouse | Virginia Woolf
+Orlando | Virginia Woolf
+Ulysses | James Joyce
+Dubliners | James Joyce
+The Metamorphosis | Franz Kafka
+The Trial | Franz Kafka
+The Stranger | Albert Camus
+The Plague | Albert Camus
+Nausea | Jean-Paul Sartre
+One Flew Over the Cuckoo's Nest | Ken Kesey
+Lolita | Vladimir Nabokov
+Pale Fire | Vladimir Nabokov
+The Bell Jar | Sylvia Plath
+In Cold Blood | Truman Capote
+Breakfast at Tiffany's | Truman Capote
+As I Lay Dying | William Faulkner
+The Sound and the Fury | William Faulkner
+Blood Meridian | Cormac McCarthy
+All the Pretty Horses | Cormac McCarthy
+Suttree | Cormac McCarthy
+White Noise | Don DeLillo
+Underworld | Don DeLillo
+Gravity's Rainbow | Thomas Pynchon
+Infinite Jest | David Foster Wallace
+The Corrections | Jonathan Franzen
+Crossroads | Jonathan Franzen
+A Little Life | Hanya Yanagihara
+The Secret History | Donna Tartt
+The Goldfinch | Donna Tartt
+Norwegian Wood | Haruki Murakami
+Kafka on the Shore | Haruki Murakami
+The Wind-Up Bird Chronicle | Haruki Murakami
+Never Let Me Go | Kazuo Ishiguro
+The Remains of the Day | Kazuo Ishiguro
+Klara and the Sun | Kazuo Ishiguro
+Life of Pi | Yann Martel
+The Kite Runner | Khaled Hosseini
+Things Fall Apart | Chinua Achebe
+Half of a Yellow Sun | Chimamanda Ngozi Adichie
+Americanah | Chimamanda Ngozi Adichie
+Homegoing | Yaa Gyasi
+Pachinko | Min Jin Lee
+The Vegetarian | Han Kang
+Human Acts | Han Kang
+Convenience Store Woman | Sayaka Murata
+Circe | Madeline Miller
+The Song of Achilles | Madeline Miller
+Normal People | Sally Rooney
+Conversations with Friends | Sally Rooney
+Intermezzo | Sally Rooney
+Hamnet | Maggie O'Farrell
+The Overstory | Richard Powers
+Cloud Atlas | David Mitchell
+Station Eleven | Emily St. John Mandel
+Sea of Tranquility | Emily St. John Mandel
+The Goblin Emperor | Katherine Addison
+Piranesi | Susanna Clarke
+Jonathan Strange & Mr Norrell | Susanna Clarke
+The Shadow of the Wind | Carlos Ruiz Zafón
+The House of the Spirits | Isabel Allende
+Love in the Time of Cholera | Gabriel García Márquez
+Pedro Páramo | Juan Rulfo
+The Savage Detectives | Roberto Bolaño
+My Brilliant Friend | Elena Ferrante
+The Name of the Rose | Umberto Eco
+If on a Winter's Night a Traveler | Italo Calvino
+Invisible Cities | Italo Calvino
+The Hobbit | J.R.R. Tolkien
+The Silmarillion | J.R.R. Tolkien
+The Name of the Wind | Patrick Rothfuss
+The Wise Man's Fear | Patrick Rothfuss
+Mistborn | Brandon Sanderson
+The Way of Kings | Brandon Sanderson
+Words of Radiance | Brandon Sanderson
+Elantris | Brandon Sanderson
+The Eye of the World | Robert Jordan
+A Game of Thrones | George R.R. Martin
+A Clash of Kings | George R.R. Martin
+A Storm of Swords | George R.R. Martin
+Assassin's Apprentice | Robin Hobb
+Royal Assassin | Robin Hobb
+The Fifth Season | N.K. Jemisin
+The Stone Sky | N.K. Jemisin
+A Wizard of Earthsea | Ursula K. Le Guin
+The Left Hand of Darkness | Ursula K. Le Guin
+The Lathe of Heaven | Ursula K. Le Guin
+American Gods | Neil Gaiman
+Coraline | Neil Gaiman
+The Graveyard Book | Neil Gaiman
+Stardust | Neil Gaiman
+Good Omens | Terry Pratchett
+Guards! Guards! | Terry Pratchett
+Small Gods | Terry Pratchett
+Mort | Terry Pratchett
+The Hitchhiker's Guide to the Galaxy | Douglas Adams
+Foundation | Isaac Asimov
+I, Robot | Isaac Asimov
+Neuromancer | William Gibson
+Snow Crash | Neal Stephenson
+Cryptonomicon | Neal Stephenson
+Anathem | Neal Stephenson
+Hyperion | Dan Simmons
+The Terror | Dan Simmons
+Dune Messiah | Frank Herbert
+Children of Dune | Frank Herbert
+Project Hail Mary | Andy Weir
+Artemis | Andy Weir
+Do Androids Dream of Electric Sheep? | Philip K. Dick
+Ubik | Philip K. Dick
+A Scanner Darkly | Philip K. Dick
+The Man in the High Castle | Philip K. Dick
+Stranger in a Strange Land | Robert A. Heinlein
+Starship Troopers | Robert A. Heinlein
+Kindred | Octavia E. Butler
+Parable of the Sower | Octavia E. Butler
+The Time Machine | H.G. Wells
+The War of the Worlds | H.G. Wells
+The Three-Body Problem | Cixin Liu
+The Dark Forest | Cixin Liu
+Children of Time | Adrian Tchaikovsky
+Leviathan Wakes | James S.A. Corey
+Ancillary Justice | Ann Leckie
+All Systems Red | Martha Wells
+A Memory Called Empire | Arkady Martine
+Roadside Picnic | Arkady Strugatsky
+Solaris | Stanisław Lem
+Annihilation | Jeff VanderMeer
+Something Wicked This Way Comes | Ray Bradbury
+Dandelion Wine | Ray Bradbury
+The Shining | Stephen King
+It | Stephen King
+Pet Sematary | Stephen King
+The Stand | Stephen King
+Carrie | Stephen King
+Cujo | Stephen King
+The Green Mile | Stephen King
+Duma Key | Stephen King
+The Gunslinger | Stephen King
+The Haunting of Hill House | Shirley Jackson
+We Have Always Lived in the Castle | Shirley Jackson
+House of Leaves | Mark Z. Danielewski
+Bird Box | Josh Malerman
+Mexican Gothic | Silvia Moreno-Garcia
+The Exorcist | William Peter Blatty
+Rosemary's Baby | Ira Levin
+Interview with the Vampire | Anne Rice
+Gone Girl | Gillian Flynn
+Sharp Objects | Gillian Flynn
+The Girl on the Train | Paula Hawkins
+The Silent Patient | Alex Michaelides
+The Girl with the Dragon Tattoo | Stieg Larsson
+The Da Vinci Code | Dan Brown
+Angels & Demons | Dan Brown
+The Firm | John Grisham
+A Time to Kill | John Grisham
+Jurassic Park | Michael Crichton
+Sphere | Michael Crichton
+The Andromeda Strain | Michael Crichton
+The Silence of the Lambs | Thomas Harris
+Red Dragon | Thomas Harris
+The Big Sleep | Raymond Chandler
+The Maltese Falcon | Dashiell Hammett
+The Talented Mr. Ripley | Patricia Highsmith
+Tinker Tailor Soldier Spy | John le Carré
+Murder on the Orient Express | Agatha Christie
+Death on the Nile | Agatha Christie
+The Hound of the Baskervilles | Arthur Conan Doyle
+In the Woods | Tana French
+The Likeness | Tana French
+Still Life | Louise Penny
+Killing Floor | Lee Child
+Casino Royale | Ian Fleming
+The Hunger Games | Suzanne Collins
+Catching Fire | Suzanne Collins
+Mockingjay | Suzanne Collins
+Twilight | Stephenie Meyer
+Divergent | Veronica Roth
+The Maze Runner | James Dashner
+The Giver | Lois Lowry
+Holes | Louis Sachar
+Charlotte's Web | E.B. White
+The Lion, the Witch and the Wardrobe | C.S. Lewis
+A Wrinkle in Time | Madeleine L'Engle
+Percy Jackson and the Lightning Thief | Rick Riordan
+Six of Crows | Leigh Bardugo
+Shadow and Bone | Leigh Bardugo
+Ninth House | Leigh Bardugo
+Throne of Glass | Sarah J. Maas
+A Court of Thorns and Roses | Sarah J. Maas
+Fourth Wing | Rebecca Yarros
+Iron Flame | Rebecca Yarros
+Beach Read | Emily Henry
+Verity | Colleen Hoover
+It Ends with Us | Colleen Hoover
+Ugly Love | Colleen Hoover
+Where the Crawdads Sing | Delia Owens
+Daisy Jones & The Six | Taylor Jenkins Reid
+Little Fires Everywhere | Celeste Ng
+The Midnight Library | Matt Haig
+A Man Called Ove | Fredrik Backman
+Anxious People | Fredrik Backman
+Eleanor Oliphant Is Completely Fine | Gail Honeyman
+Lessons in Chemistry | Bonnie Garmus
+Tomorrow, and Tomorrow, and Tomorrow | Gabrielle Zevin
+Yellowface | R.F. Kuang
+Babel | R.F. Kuang
+The Poppy War | R.F. Kuang
+Demon Copperhead | Barbara Kingsolver
+The Poisonwood Bible | Barbara Kingsolver
+Lincoln in the Bardo | George Saunders
+Tenth of December | George Saunders
+Cat's Cradle | Kurt Vonnegut
+Breakfast of Champions | Kurt Vonnegut
+The Sirens of Titan | Kurt Vonnegut
+The Underground Railroad | Colson Whitehead
+The Nickel Boys | Colson Whitehead
+James | Percival Everett
+Erasure | Percival Everett
+Trust | Hernan Diaz
+Gilead | Marilynne Robinson
+Housekeeping | Marilynne Robinson
+Olive Kitteridge | Elizabeth Strout
+Stoner | John Williams
+Butcher's Crossing | John Williams
+Lonesome Dove | Larry McMurtry
+True Grit | Charles Portis
+Train Dreams | Denis Johnson
+Jesus' Son | Denis Johnson
+Cathedral | Raymond Carver
+Wolf Hall | Hilary Mantel
+Atonement | Ian McEwan
+White Teeth | Zadie Smith
+Midnight's Children | Salman Rushdie
+The God of Small Things | Arundhati Roy
+A Fine Balance | Rohinton Mistry
+The Namesake | Jhumpa Lahiri
+Interpreter of Maladies | Jhumpa Lahiri
+The Joy Luck Club | Amy Tan
+Matilda | Roald Dahl
+The BFG | Roald Dahl
+Maus | Art Spiegelman
+Persepolis | Marjane Satrapi
+V for Vendetta | Alan Moore
+From Hell | Alan Moore
+The Sandman | Neil Gaiman
+Batman: The Dark Knight Returns | Frank Miller
+Saga | Brian K. Vaughan
+Fun Home | Alison Bechdel
+Blankets | Craig Thompson
+Bone | Jeff Smith
+Sapiens | Yuval Noah Harari
+Guns, Germs, and Steel | Jared Diamond
+Thinking, Fast and Slow | Daniel Kahneman
+The Immortal Life of Henrietta Lacks | Rebecca Skloot
+Into the Wild | Jon Krakauer
+Into Thin Air | Jon Krakauer
+The Orchid Thief | Susan Orlean
+The Power Broker | Robert Caro
+The Devil in the White City | Erik Larson
+A Brief History of Time | Stephen Hawking
+Cosmos | Carl Sagan
+Silent Spring | Rachel Carson
+When Breath Becomes Air | Paul Kalanithi
+Being Mortal | Atul Gawande
+Born a Crime | Trevor Noah
+Becoming | Michelle Obama
+The Glass Castle | Jeannette Walls
+Crying in H Mart | Michelle Zauner
+Just Kids | Patti Smith
+I Know Why the Caged Bird Sings | Maya Angelou
+Night | Elie Wiesel
+The Diary of a Young Girl | Anne Frank
+Walden | Henry David Thoreau
+Meditations | Marcus Aurelius
+The Odyssey | Homer
+The Iliad | Homer
+Inferno | Dante Alighieri
+Hamlet | William Shakespeare
+Macbeth | William Shakespeare
+Ways of Seeing | John Berger
+On Photography | Susan Sontag
+The Story of Art | E.H. Gombrich
+Bird by Bird | Anne Lamott
+On Writing | Stephen King
+Atomic Habits | James Clear
+Quiet | Susan Cain
+Educating Rita | Willy Russell
+Shogun | James Clavell
+Taiko | Eiji Yoshikawa
+The Remains of a Winter Sea | Ingrid Halloway
