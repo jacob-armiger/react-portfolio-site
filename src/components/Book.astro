@@ -10,15 +10,17 @@ interface Props {
 const { book } = Astro.props;
 
 const [, title, series] = book.data.Title.trim().match(/^(.*?)(\s+\([^()]*\))?$/s) ?? [];
+const part = book.data["Part Read"];
 const rating = book.data["My Rating"];
 const review = book.data["My Review"];
 const { opening, rest } = splitReview(review);
 
-// The "YYYY/MM/DD" string is split manually: Date parsing would use local time
+// "YYYY/MM/DD", or just "YYYY". Split manually: Date parsing would use local time
 // and can drift into the previous month.
 const dateRead = book.data["Date Read"];
 const monthRead = (month: "long" | "short") => {
     const [y, m] = dateRead.split("/").map(Number);
+    if (!m) return dateRead;
     return new Date(Date.UTC(y, m - 1)).toLocaleDateString("en-US", { year: "numeric", month, timeZone: "UTC" });
 };
 ---
@@ -31,7 +33,7 @@ const monthRead = (month: "long" | "short") => {
             id={`book-${book.data.id}-title`}
             data-book-heading
             class="book__title font-serif text-lg font-semibold leading-[1.45] text-ink"
-        >{title}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
+        >{title}{part && <span class="book__part font-normal text-ink-muted">, {part}</span>}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
         <p data-book-heading class="book__author text-base"><span class="book__by">by </span>{book.data.Author}</p>
     </div>
 
@@ -205,6 +207,10 @@ const monthRead = (month: "long" | "short") => {
         & .book__month--short,
         & [data-series-matched] .book__series {
             display: inline;
+            color: inherit;
+        }
+
+        & .book__part {
             color: inherit;
         }
 

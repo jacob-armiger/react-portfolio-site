@@ -26,10 +26,13 @@ const books = defineCollection({
     schema: () => z.object({
       id: z.string(),
       Title: z.string(),
+      /** What was read when it wasn't the whole book, like "books I and II". */
+      "Part Read": z.string().optional(),
       Author: z.string(),
       ISBN: z.string(),
       ISBN13: z.string(),
       "My Rating": z.string(),
+      /** "YYYY/MM/DD", "YYYY" when the month isn't known, or empty. */
       "Date Read": z.string(),
       Bookshelves: z.string(),
       "Exclusive Shelf": z.string(),

@@ -112,6 +112,7 @@
                 review: review?.textContent ?? "",
                 fields: review ? [...heading, review] : heading,
                 headingText: fold(heading.map((field) => field.textContent).join("\n")),
+                partText: fold(el.querySelector(".book__part")?.textContent ?? ""),
                 seriesText: fold(el.querySelector(".book__series")?.textContent ?? ""),
                 reviewText: fold(review?.textContent ?? ""),
                 rating: rating ? Number(rating) : null,
@@ -120,9 +121,9 @@
             };
         });
         const fullTitles = new Set(
-            books.flatMap(({ title, seriesText }) => {
+            books.flatMap(({ title, seriesText, partText }) => {
                 const full = collapse(fold(title));
-                return [full, full.replace(collapse(seriesText), "")].map((name) => name.trim());
+                return [full, full.replace(collapse(seriesText), "").replace(partText, "")].map((name) => name.trim());
             }),
         );
         const wordsIn = (text: string) => text.match(/[a-z0-9][a-z0-9'-]*/g) ?? [];

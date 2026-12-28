@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
+import bookList from "../assets/books.json";
 import Book from "../components/Book.astro";
 import BookFilter from "../components/BookFilter.astro";
 import RatingScale from "../components/RatingScale.astro";
@@ -8,10 +9,12 @@ import SearchTips from "../components/SearchTips.astro";
 import Layout from "../layouts/Layout.astro";
 
 const collection = await getCollection("books");
+// Books with the same date, or only the same year, keep their order in the file.
+const position = new Map(bookList.map(({ id }, i) => [id, i]));
 
 const readings: CollectionEntry<"books">[] = collection.sort(
     (a: CollectionEntry<"books">, b: CollectionEntry<"books">) =>
-        b.data["Date Read"].localeCompare(a.data["Date Read"])
+        b.data["Date Read"].localeCompare(a.data["Date Read"]) || position.get(a.id)! - position.get(b.id)!
 );
 ---
 

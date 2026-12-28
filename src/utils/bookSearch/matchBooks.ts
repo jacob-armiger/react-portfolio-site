@@ -7,7 +7,7 @@ export interface BookRecord {
     author: string;
     review: string;
     rating: number | null;
-    /** "YYYY-MM", or empty when undated. */
+    /** "YYYY-MM", "YYYY" when the month isn't known, or empty when undated. */
     read: string;
 }
 
@@ -21,7 +21,8 @@ export interface BookMatches<T> {
 
 interface Indexed<T> {
     book: T;
-    month: number | null;
+    /** First and last month it may have been read in; the same one when the month is known. */
+    read: { from: number; to: number } | null;
     title: string;
     author: string;
     review: string;
@@ -120,11 +121,11 @@ function resolve<T extends BookRecord>(filter: Filter, entries: Indexed<T>[]): R
         case "rating":
             return { matches: ({ book: { rating } }) => rating !== null && rating >= filter.from && rating <= filter.to };
         case "read":
-            return { matches: ({ month }) => month !== null && month >= filter.from && month <= filter.to };
+            return { matches: ({ read }) => read !== null && read.from >= filter.from && read.to <= filter.to };
         case "months":
-            return { matches: ({ month }) => month !== null && filter.months.includes(month % 12) };
+            return { matches: ({ read }) => read !== null && read.from === read.to && filter.months.includes(read.from % 12) };
         case "undated":
-            return { matches: ({ month }) => month === null };
+            return { matches: ({ read }) => read === null };
         case "unrated":
             return { matches: ({ book: { rating } }) => rating === null };
         case "review":
@@ -142,16 +143,17 @@ function resolve<T extends BookRecord>(filter: Filter, entries: Indexed<T>[]): R
     }
 }
 
-function toMonth(read: string) {
+function toMonths(read: string) {
     const [year, month] = read.split("-").map(Number);
-    return year && month ? monthIndex(year, month - 1) : null;
+    if (!year) return null;
+    return { from: monthIndex(year, (month ?? 1) - 1), to: monthIndex(year, (month ?? 12) - 1) };
 }
 
 /** The books that pass every filter, in their given order, with what to highlight in them. */
 export function searchBooks<T extends BookRecord>(filters: BookFilters, books: T[]): BookMatches<T> {
     const entries = books.map((book) => ({
         book,
-        month: toMonth(book.read),
+        read: toMonths(book.read),
         title: fold(book.title),
         author: fold(book.author),
         review: fold(book.review),
