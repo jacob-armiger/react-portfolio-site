@@ -1,0 +1,44 @@
+# Spaces left out or added, for words that share one label.
+at least: atleast, at lest, at leats, a least, atlest, at-least
+at most: atmost, at-most
+more than: morethan, more then, more that, morthan
+less than: lessthan, less then, lesser than, les than
+higher than: higher then, highr than, higherthan
+lower than: lower then, lowerthan
+better than: better then
+worse than: worse then, worst than
+greater than: greater then, greather than
+or more: ormore, or mor, or moar, or-more
+or less: orless, or les
+or higher: orhigher, or highr, or hgiher
+or lower: orlower, or lowr
+and up: andup, an up, n up, & up
+and above: an above, n above, & above
+and below: an below, n below, & below
+up to: upto, up till, up too
+last year: lastyear, last yr, lst year, last yeer, last-year
+this year: thisyear, this yr, tis year
+last summer: lastsummer, last sumer
+last month: lastmonth, last mnth
+really liked: reallyliked, realy liked, rly liked, relly liked
+didn't like: didntlike, didnt liked, dint like, did'nt like, didn like, dont like, don't like
+no review: noreview, no-review, no reveiw, no revew
+no reviews: noreviews, no-reviews, no reveiws
+not reviewed: notreviewed, not-reviewed, not reveiwed, not review, not reviwed
+no date: nodate, no-date, no dat
+without a review: without review, with out a review, withouta review, witout a review
+without a date: without date, with out a date, withouta date, witout a date
+with a review: with review, witha review, wiht a review, with a reveiw
+with reviews: withreviews, wit reviews, with reveiws
+has a review: has review, hasa review, has a reveiw
+but not: butnot, but nto, bot not, but no, but-not
+5 star: 5star, 5-star, 5 satr, 5 str, five-star
+5 stars: 5stars, 5strs, 5 starts, 5 satrs, 5-stars
+4 star: 4star, 4-star, 4 satr
+4 stars: 4stars, 4 starts, 4 satrs, 4-stars
+3 star: 3star, 3-star, 3 satr
+3 stars: 3stars, 3 starts, 3 satrs, 3-stars
+2 star: 2star, 2-star
+2 stars: 2stars, 2 starts
+1 star: 1star, 1-star, 1 satr
+1 stars: 1stars

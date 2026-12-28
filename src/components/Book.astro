@@ -1,5 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import { RATING_SCALE } from '../utils/ratingScale';
+import { splitReview } from '../utils/reviewExcerpt';
 
 interface Props {
     book: CollectionEntry<"books">;
@@ -7,48 +9,504 @@ interface Props {
 
 const { book } = Astro.props;
 
+const [, title, series] = book.data.Title.trim().match(/^(.*?)(\s+\([^()]*\))?$/s) ?? [];
+const part = book.data["Part Read"];
 const rating = book.data["My Rating"];
+const review = book.data["My Review"];
+const { opening, rest } = splitReview(review);
 
-// e.g. "JUNE 14, 2025", matching Dateline's format. The "YYYY/MM/DD" string is
-// split manually: Date parsing would use local time and can drift a day.
+// "YYYY/MM/DD", or just "YYYY". Split manually: Date parsing would use local time
+// and can drift into the previous month.
 const dateRead = book.data["Date Read"];
-const dateLabel = dateRead
-    ? (() => {
-          const [y, m, d] = dateRead.split("/").map(Number);
-          return new Date(Date.UTC(y, m - 1, d))
-              .toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-              })
-              .toUpperCase();
-      })()
-    : null;
+const monthRead = (month: "long" | "short") => {
+    const [y, m] = dateRead.split("/").map(Number);
+    if (!m) return dateRead;
+    return new Date(Date.UTC(y, m - 1)).toLocaleDateString("en-US", { year: "numeric", month, timeZone: "UTC" });
+};
 ---
-<!-- TODO: possibly add "Read more" text to expand reviews. Scrolling causes too many problems -->
-<div id={`book-${book.data.id}`} class="mb-12 scroll-mt-20 cursor-default text-lg lg:scroll-mt-8">
-    <div class="pb-2">
-        <div>
-            <h2 class="font-serif text-2xl font-bold leading-[1.15]">
-                {book.data.Title}
-            </h2>
-            <p class={!book.data["My Review"] ? "" : "pb-2"}>by {book.data.Author}</p>
-            <p class="whitespace-pre-line">{book.data["My Review"]}</p>
-        </div>
+<div
+    id={`book-${book.data.id}`}
+    data-read={dateRead ? dateRead.slice(0, 7).replace("/", "-") : undefined}
+    class:list={["book scroll-mt-20 cursor-default text-ink-muted lg:scroll-mt-8", review ? "mb-10" : "book--brief mb-6"]}>
+    <div class="book__heading">
+        <h2
+            id={`book-${book.data.id}-title`}
+            data-book-heading
+            class="book__title font-serif text-lg font-semibold leading-[1.45] text-ink"
+        >{title}{part && <span class="book__part font-normal text-ink-muted">, {part}</span>}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
+        <p data-book-heading class="book__author text-base"><span class="book__by">by </span>{book.data.Author}</p>
     </div>
 
-    <div
-        class="bottom-0 flex border-t border-rule pt-2 font-sans meta-label">
     {
-        dateLabel ? (
-            <>
-                <p class="grow">Read {dateLabel}</p>
-                {rating && <p class="pr-2 text-right">{rating}/5</p>}
-            </>
-        ) : (
-                <p class="h-6 grow pl-2" />
+        review && (
+            <div class="review-frame">
+                <div class="review-window relative flow-root">
+                    <p
+                        id={`book-${book.data.id}-review`}
+                        data-book-review
+                        class:list={["review review--collapsed mt-2 whitespace-pre-line text-[17px] leading-[1.55] text-ink", rest && "review--long"]}
+                    >{opening}{rest && <><span class="review__more" /><span class="review__rest">{rest}</span></>}</p>
+                </div>
+            </div>
         )
     }
-    </div>
+
+    {
+        (dateRead || rating) && (
+            <div class="book__meta mt-2 flex items-center gap-3 text-[15px]/normal">
+                {review && (
+                    <button
+                        type="button"
+                        data-review-toggle
+                        aria-expanded="false"
+                        aria-controls={`book-${book.data.id}-review`}
+                        aria-labelledby={`book-${book.data.id}-toggle book-${book.data.id}-title`}
+                        class:list={[
+                            "review-toggle relative shrink-0 rounded-xs after:absolute after:-inset-x-5 after:-inset-y-[18px] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink",
+                            !rest && "review-toggle--short",
+                        ]}>
+                        <span id={`book-${book.data.id}-toggle`} data-toggle-label class="sr-only">Read more</span>
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 12 8"
+                            width="14"
+                            height="9"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.4"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="review-toggle__arrow block">
+                            <path d="M1 1.5 6 6.5 11 1.5"></path>
+                        </svg>
+                    </button>
+                )}
+                {rating && (
+                    <p class="book__rating">
+                        <button
+                            type="button"
+                            data-rating={rating}
+                            aria-label={`Rated ${rating}/5: ${RATING_SCALE[Number(rating) - 1]}`}
+                            class="relative rounded-xs pointer-coarse:after:absolute pointer-coarse:after:-inset-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+                            {rating}/5
+                        </button>
+                    </p>
+                )}
+                {dateRead && (
+                    <p class="book__date">
+                        <span class="sr-only">Read </span>
+                        <span class="book__month">{monthRead("long")}</span>
+                        <span class="book__month--short hidden">{monthRead("short")}</span>
+                    </p>
+                )}
+            </div>
+        )
+    }
 </div>
+
+<style>
+    /* Tops up the shorter gap between brief entries to match the one after a review. */
+    .book--brief + .book:not(.book--brief) {
+        margin-top: 1rem;
+    }
+
+    /* Without a review, a book is one row with its date and rating lined up on the right. */
+    :global([data-view="verbose"]) .book--brief {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 1.75rem;
+        column-gap: 14px;
+        align-items: baseline;
+
+        & .book__title {
+            line-height: 1.35;
+        }
+
+        & .book__author {
+            font-size: 15px;
+            line-height: 1.45;
+        }
+
+        & .book__meta {
+            display: contents;
+        }
+
+        & .book__date {
+            grid-area: 1 / 2;
+        }
+
+        & .book__rating {
+            grid-area: 1 / 3;
+            text-align: right;
+        }
+
+        & .book__month {
+            display: none;
+        }
+
+        & .book__month--short {
+            display: inline;
+        }
+    }
+
+    @media (width >= 40rem) {
+        :global([data-view="verbose"]) .book--brief {
+            & .book__title {
+                display: inline;
+                margin-right: 10px;
+            }
+
+            /* Kept whole, so an author that doesn't fit beside the title starts the next line. */
+            & .book__author {
+                display: inline-block;
+            }
+        }
+    }
+
+    .review-toggle--short {
+        display: none;
+    }
+
+    @media (scripting: enabled) {
+        .review--collapsed .review__rest {
+            display: none;
+        }
+
+        .review--collapsed .review__more::before {
+            content: "…";
+        }
+    }
+
+    /* The text is clickable too, so hovering it hints at what a click does. */
+    @media (hover: hover) {
+        .book:has(.review:hover) .review-toggle {
+            color: var(--color-ink);
+        }
+    }
+
+    .review-toggle {
+        transition: color 0.07s;
+    }
+
+    /* While a review opens or closes, the frame hides text above it and the window text below. */
+    .review-frame--sliding {
+        clip-path: inset(0 0 -200vh);
+    }
+
+    .review-frame--sliding > .review-window {
+        clip-path: inset(-200vh 0 0);
+    }
+
+    /* Otherwise the browser scrolls to compensate and the text slides away as it opens. */
+    .book {
+        overflow-anchor: none;
+    }
+
+    .review-toggle__arrow {
+        transition: rotate 0.16s cubic-bezier(0.25, 0.6, 0.3, 1);
+    }
+
+    [aria-expanded="true"] > .review-toggle__arrow {
+        rotate: 180deg;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .review-toggle,
+        .review-toggle__arrow {
+            transition: none;
+        }
+    }
+
+    @media (scripting: none) {
+        .review-toggle {
+            display: none;
+        }
+    }
+
+    /* Index view: one row per book, with the review opening underneath. */
+    :global([data-view="index"]) {
+        & .book {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 30px 14px;
+            column-gap: 12px;
+            align-items: baseline;
+            margin: 0;
+            padding-block: 7px;
+            font-size: 15px;
+            line-height: 1.4;
+            color: var(--color-ink);
+        }
+
+        /* A top line, not a bottom one, so it slides along with the row it belongs to. */
+        & .book:not(:first-child) {
+            border-top: 1px solid var(--color-rule);
+        }
+
+        & .book--brief + .book:not(.book--brief) {
+            margin-top: 0;
+        }
+
+        & :is(.book__title, .book__author, .book__meta, .review) {
+            font-size: inherit;
+            font-weight: 400;
+            line-height: inherit;
+            color: inherit;
+        }
+
+        & :is(.book__series, .book__by, .book__month, .book__date) {
+            display: none;
+        }
+
+        & .book__month--short,
+        & [data-series-matched] .book__series {
+            display: inline;
+            color: inherit;
+        }
+
+        & .book__part {
+            color: inherit;
+        }
+
+        & .book__meta {
+            display: contents;
+        }
+
+        & .book__author {
+            font-size: 13px;
+            color: var(--color-ink-muted);
+        }
+
+        & .book__rating {
+            grid-area: 1 / 2;
+            text-align: right;
+        }
+
+        & .review-toggle {
+            display: grid;
+            grid-area: 1 / 3;
+            align-self: start;
+            align-content: center;
+            height: 1lh;
+            color: var(--color-ink-muted);
+        }
+
+        /* Keeps the tap area inside its own row and the page. */
+        & .review-toggle::after {
+            inset: -7px -12px -7px -20px;
+        }
+
+        & .review-frame {
+            grid-column: 1 / -1;
+        }
+
+        & .review {
+            margin: 19px 0 9px;
+            line-height: 1.55;
+        }
+
+        & .review__rest {
+            display: inline;
+        }
+
+        & .review__more {
+            display: none;
+        }
+
+        /* first-child leaves out the fading copy added while a review slides. */
+        & .review-window:has(> .review--collapsed:first-child) {
+            height: 0;
+        }
+
+        & .review-frame:not(.review-frame--sliding) > .review-window:has(> .review--collapsed) {
+            overflow: clip;
+            visibility: hidden;
+        }
+    }
+
+    @media (width >= 40rem) {
+        :global([data-view="index"]) {
+            & .book {
+                grid-template-columns: minmax(0, 1fr) 72px 30px 14px;
+                column-gap: 14px;
+                padding-block: 9px;
+                line-height: 1.55;
+            }
+
+            & .book__date {
+                display: block;
+                grid-area: 1 / 2;
+                text-align: right;
+            }
+
+            & .book__rating {
+                grid-area: 1 / 3;
+            }
+
+            & .review-toggle {
+                grid-area: 1 / 4;
+            }
+
+            & .review {
+                margin-right: 44px;
+            }
+        }
+    }
+
+    @media (width >= 48rem) {
+        :global([data-view="index"]) {
+            & .book__title {
+                display: inline;
+                margin-right: 10px;
+            }
+
+            /* Kept whole, so an author that doesn't fit beside the title starts the next line. */
+            & .book__author {
+                display: inline-block;
+            }
+        }
+    }
+
+    @media (hover: hover) {
+        :global([data-view="index"]) .book:hover .review-toggle {
+            color: var(--color-ink);
+        }
+    }
+</style>
+
+<script>
+    // Not getElementById: a search can close a review while its book is off the page.
+    const reviewOf = (toggle: HTMLElement) => toggle.closest(".book")?.querySelector<HTMLElement>("[data-book-review]");
+
+    const isExpanded = (toggle: HTMLElement) => toggle.getAttribute("aria-expanded") === "true";
+
+    // Ends a slide that is still running, leaving the review in its final state.
+    const settle = new Map<HTMLElement, () => void>();
+
+    const setExpanded = (toggle: HTMLElement, expanded: boolean) => {
+        settle.get(toggle)?.();
+        reviewOf(toggle)?.classList.toggle("review--collapsed", !expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
+        const label = toggle.querySelector("[data-toggle-label]");
+        if (label) label.textContent = expanded ? "Show less" : "Read more";
+    };
+
+    // Closing a review from its end would otherwise strand the reader several books down.
+    const showTitle = (book: Element) => {
+        const offset = parseFloat(getComputedStyle(book).scrollMarginTop);
+        if (book.getBoundingClientRect().top < offset) book.scrollIntoView();
+    };
+
+    // Everything that sits below an element, at any level of the page.
+    const elementsBelow = (element: Element) => {
+        const below: Element[] = [];
+        for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+            for (let next = node.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
+        }
+        return below;
+    };
+
+    /**
+     * Switches the layout once, then slides each piece from where it was with transforms
+     * alone: animating the height instead redoes the layout, and rounds text, on every frame.
+     */
+    const flip = (toggle: HTMLElement) => {
+        const expanded = !isExpanded(toggle);
+        const review = reviewOf(toggle);
+        const book = toggle.closest(".book");
+        const frame = book?.querySelector<HTMLElement>(".review-frame");
+        const pane = review?.parentElement;
+        if (!review || !book || !frame || !pane) return;
+
+        const before = frame.offsetHeight;
+        const ghost = review.cloneNode(true) as HTMLElement;
+
+        setExpanded(toggle, expanded);
+        if (!expanded) showTitle(book);
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        ghost.removeAttribute("id");
+        ghost.removeAttribute("data-book-review");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.className += " pointer-events-none absolute inset-x-0 top-0 select-none";
+        pane.append(ghost);
+        frame.classList.add("review-frame--sliding");
+
+        const shift = before - frame.offsetHeight;
+        const timing = { duration: expanded ? 200 : 160, easing: "cubic-bezier(0.25, 0.6, 0.3, 1)" };
+        const slide = (element: Element, from: number) =>
+            element.animate({ transform: [`translateY(${from}px)`, "translateY(0)"] }, timing);
+        const moving = elementsBelow(frame).filter((element) => {
+            const { top, height } = element.getBoundingClientRect();
+            return height > 0 && Math.min(top, top + shift) < innerHeight;
+        });
+
+        const animations = [
+            slide(pane, shift),
+            // The window's own movement is taken back out, so its text stays in place.
+            slide(review, -shift),
+            slide(ghost, -shift),
+            ...moving.map((element) => slide(element, shift)),
+            ghost.animate({ opacity: [1, 0] }, { duration: 60, fill: "forwards" }),
+        ];
+        const finish = () => {
+            animations.forEach((animation) => animation.cancel());
+            ghost.remove();
+            frame.classList.remove("review-frame--sliding");
+            settle.delete(toggle);
+        };
+        settle.set(toggle, finish);
+        animations[0].onfinish = finish;
+    };
+
+    const hasSelection = () => getSelection()?.isCollapsed === false;
+
+    let lastClick: { toggle: HTMLElement; scrollY: number; node: Node | null; offset: number } | undefined;
+
+    // A click toggles at once and moves the text, so if it was the first half of a
+    // double-click, leave the review open with the word that was under the pointer selected.
+    document.addEventListener("mousedown", (e) => {
+        const first = lastClick;
+        lastClick = undefined;
+        if (!first || e.detail !== 2) return;
+        e.preventDefault();
+        setExpanded(first.toggle, true);
+        scrollTo({ top: first.scrollY, behavior: "instant" });
+        const selection = getSelection();
+        if (!first.node || !selection) return;
+        selection.setPosition(first.node, first.offset);
+        selection.modify("move", "backward", "word");
+        selection.modify("extend", "forward", "word");
+    });
+
+    document.querySelectorAll<HTMLElement>("[data-review-toggle]").forEach((toggle) => {
+        toggle.addEventListener("click", () => flip(toggle));
+        // Sent by BookFilter when a search matches text inside a collapsed review.
+        toggle.addEventListener("review:expand", (e) => setExpanded(toggle, (e as CustomEvent<boolean>).detail));
+
+        const book = toggle.closest(".book");
+        const review = reviewOf(toggle);
+        const flipsOnClick = (target: Element) => {
+            if (target.closest("button")) return false;
+            // The whole row opens in the index; otherwise only text that has more to show does.
+            return book?.closest("[data-view]")?.getAttribute("data-view") === "index" ||
+                (review?.matches(".review--long") && review.contains(target));
+        };
+
+        // Clicks that make or clear a text selection shouldn't also flip the review.
+        let selecting = false;
+        book?.addEventListener("pointerdown", () => (selecting = hasSelection()));
+        book?.addEventListener("click", (e) => {
+            if (!flipsOnClick(e.target as Element) || (e as MouseEvent).detail > 1 || selecting || hasSelection()) return;
+            const caret = getSelection();
+            lastClick = { toggle, scrollY, node: caret?.anchorNode ?? null, offset: caret?.anchorOffset ?? 0 };
+            flip(toggle);
+        });
+    });
+
+    // The RSS feed links to single books, so arriving at one opens its review.
+    const openLinkedReview = () => {
+        const toggle = document.getElementById(location.hash.slice(1))?.querySelector<HTMLElement>("[data-review-toggle]");
+        if (toggle) setExpanded(toggle, true);
+    };
+    openLinkedReview();
+    addEventListener("hashchange", openLinkedReview);
+</script>

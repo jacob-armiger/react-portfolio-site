@@ -56,6 +56,7 @@ export const TOKENS: Token[] = [
     strength("underline", "Underline", "Line & fill strength", "lightness"),
     strength("tint", "Tint", "Line & fill strength", "lightness"),
     strength("tint-strong", "Strong tint", "Line & fill strength", "lightness"),
+    strength("mark", "Search mark", "Line & fill strength", "lightness"),
 
     { id: "hero-paper", label: "Paper", group: "Hero", kind: "color", vars: both("--hero-paper") },
     { id: "hero-ink", label: "Ink", group: "Hero", kind: "color", vars: both("--hero-ink"), solveHeroInk: true, note: "Headline, buttons" },
@@ -85,6 +86,7 @@ export const TOKENS: Token[] = [
             ["underline", "Underline"],
             ["tint", "Tint"],
             ["tint-strong", "Strong tint"],
+            ["mark", "Search mark"],
         ] as const
     ).map(
         ([id, label]): Token => ({

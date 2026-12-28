@@ -39,7 +39,7 @@
     --color-ink: var(--color-primary);
     --color-page: var(--color-secondary);
     /* Text: soft for ledes and excerpts, muted for meta and small text, faint for
-       labels in the font specimen. */
+       labels in the font specimen, dim for the text around a review's best line. */
     --color-ink-soft: color-mix(in srgb, var(--color-ink) var(--alpha-ink-soft), transparent);
     --color-ink-muted: color-mix(in srgb, var(--color-ink) var(--alpha-ink-muted), transparent);
     --color-ink-faint: color-mix(in srgb, var(--color-ink) var(--alpha-ink-faint), transparent);
@@ -54,6 +54,7 @@
     /* Fills: hover and selection tints. */
     --color-tint: color-mix(in srgb, var(--color-ink) var(--alpha-tint), transparent);
     --color-tint-strong: color-mix(in srgb, var(--color-ink) var(--alpha-tint-strong), transparent);
+    --color-mark: color-mix(in srgb, var(--color-ink) var(--alpha-mark), transparent);
 
     /* Framed-image hairline (blog cards, article covers, carousels). Does not flip:
        it reads against the image's edge rather than the page, and a light rule
@@ -75,7 +76,8 @@
      */
     :root {
         color-scheme: light;
-        /* Text strengths, at or above WCAG AA on the paper: soft 7.9:1, muted 5.1:1. */
+        /* Text strengths, at or above WCAG AA on the paper: soft 7.9:1, muted 5.1:1.
+           Dim is below AA on purpose: the same text is one click away at full strength. */
         --alpha-ink-soft: 85%;
         --alpha-ink-muted: 70%;
         --alpha-ink-faint: 60%;
@@ -87,6 +89,7 @@
         --alpha-underline: 40%;
         --alpha-tint: 5%;
         --alpha-tint-strong: 10%;
+        --alpha-mark: 15%;
         /* Dark-mode art thumbnails sit slightly dimmed until hovered. */
         --thumb-dim: 0.9;
         /* One frame on every page: nav column + the home page's max-w-6xl, so the
@@ -157,6 +160,7 @@
         --alpha-underline: 29%;
         --alpha-tint: 4%;
         --alpha-tint-strong: 7%;
+        --alpha-mark: 17%;
         --plate-accent: #ddd8b7;
         /* One warm-olive family (OKLCH hue 90-100) stepping by value: deep ink 0.27,
            ink 0.42, paper 0.77, light 0.93; the page sits at 0.245, hue 110. Ink is as

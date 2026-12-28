@@ -1,0 +1,94 @@
+---
+// One tooltip shared by every [data-rating] button on the page.
+import { RATING_SCALE } from "../utils/ratingScale";
+---
+
+<div
+    id="rating-scale"
+    role="tooltip"
+    popover="manual"
+    class="absolute inset-auto m-0 rounded-xs border border-rule-strong bg-page px-3 py-2 font-sans text-[11px] leading-relaxed text-ink-muted">
+    {
+        RATING_SCALE.map((meaning, i) => (
+            <p data-score={i + 1} class="flex gap-2 data-current:font-medium data-current:text-ink">
+                <span class="tabular-nums">{i + 1}</span> {meaning}
+            </p>
+        ))
+    }
+</div>
+
+<script>
+    const tip = document.getElementById("rating-scale");
+    const GAP = 8;
+    const HIDE_DELAY = 60;
+
+    if (tip) {
+        let current: HTMLElement | null = null;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let touching = false;
+        let dismissing = false;
+
+        const hide = () => {
+            clearTimeout(timer);
+            if (current) tip.hidePopover();
+            current = null;
+        };
+
+        const show = (button: HTMLElement) => {
+            clearTimeout(timer);
+            if (button === current) return;
+            hide();
+            current = button;
+            tip.querySelectorAll<HTMLElement>("[data-score]").forEach((row) =>
+                row.toggleAttribute("data-current", row.dataset.score === button.dataset.rating),
+            );
+            tip.showPopover();
+
+            const anchor = button.getBoundingClientRect();
+            const above = anchor.top - tip.offsetHeight - GAP;
+            const top = above >= GAP ? above : anchor.bottom + GAP;
+            tip.style.top = `${top + scrollY}px`;
+            const right = document.documentElement.clientWidth - tip.offsetWidth - GAP;
+            tip.style.left = `${Math.min(anchor.left, right) + scrollX}px`;
+        };
+
+        // Delayed so the pointer can cross the gap onto the tooltip.
+        const hideSoon = () => {
+            clearTimeout(timer);
+            timer = setTimeout(hide, HIDE_DELAY);
+        };
+
+        document.querySelectorAll<HTMLElement>("[data-rating]").forEach((button) => {
+            button.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && show(button));
+            button.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hideSoon());
+            button.addEventListener("focus", () => button.matches(":focus-visible") && show(button));
+            button.addEventListener("blur", hide);
+            // Safari doesn't focus a tapped button, so touch needs its own path.
+            button.addEventListener("click", () => (touching && button === current ? hide() : show(button)));
+        });
+        tip.addEventListener("pointerenter", () => clearTimeout(timer));
+        tip.addEventListener("pointerleave", hideSoon);
+        document.addEventListener("pointerdown", (e) => {
+            const target = e.target as Element;
+            touching = e.pointerType !== "mouse";
+            dismissing = false;
+            if (!current || tip.contains(target) || current.contains(target)) return;
+            hide();
+            dismissing = touching && !target.closest("a, button, input");
+        });
+        // A tap that only closes the tooltip shouldn't also open the review under it.
+        document.addEventListener(
+            "click",
+            (e) => {
+                if (dismissing) e.stopPropagation();
+                dismissing = false;
+            },
+            true,
+        );
+        document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
+        addEventListener("resize", hide);
+        // A search can take the book away without the pointer ever leaving its rating.
+        const list = document.querySelector("[data-book-list]");
+        if (list) new MutationObserver(hide).observe(list, { childList: true });
+    }
+</script>

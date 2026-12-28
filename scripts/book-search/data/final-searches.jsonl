@@ -1,0 +1,400 @@
+{"segments":[["A Farewell to Arms","TITLE"],["?","O"]],"expect":["10799"]}
+{"segments":[["Charles Dickens","AUTHOR"]],"expect":["1953"]}
+{"segments":[["Robinson Crusoe","TITLE"]],"expect":["1254642"]}
+{"segments":[["Library Book","TITLE"],["review","O"]],"expect":["39507318"]}
+{"segments":[["Slaughterhose Five","TITLE"]],"expect":["168646"]}
+{"segments":[["Which books by","O"],["Stephen King","AUTHOR"],["did you give","O"],["five stars","RATING"],["?","O"]],"expect":["10614","30753330"]}
+{"segments":[["Books you finished in","O"],["September 2019","DATE"]],"expect":["6288","168646","34228260","25067046"]}
+{"segments":[["Have you read anything by","O"],["Willa Cather","AUTHOR"],["?","O"]],"expect":[]}
+{"segments":[["Good morning, could you please show me the","O"],["Hemingway","AUTHOR"],["books that you read in","O"],["2024","DATE"],[".","O"]],"expect":["10799","778861"]}
+{"segments":[["Novels by","O"],["Dickens","AUTHOR"],["or","OR"],["Defoe","AUTHOR"]],"expect":["1953","1254642"]}
+{"segments":[["2023","DATE"]],"expect":["59290743","60177373","160010","406235","114230","57640287","6947958","30899929","17905322","13651","56048747","25111004"]}
+{"segments":[["dune","TITLE"]],"expect":["234225"]}
+{"segments":[["5/5","RATING"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["unreviewed","UNREVIEWED"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers","7061365","865","6288","18007564","30753330","160010","114230","57640287","168646","56048747","136251","9300768","472331","4069","2315892","21611","233667","35133922","9917996","16992","375802","37903770","9591398","43317482","14497","40090596","15956006","34228260","25067046","1953","40997691","40390756","29981261","1254642","355697","36124936","6937624","1","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["le guin","AUTHOR"]],"expect":["13651"]}
+{"segments":[["4","RATING"],["+","GTE"],["stars","RATING"],["2023","DATE"]],"expect":["59290743","60177373","160010","114230","57640287","6947958","30899929","13651","56048747"]}
+{"segments":[["abercrombie","AUTHOR"],["5 stars","RATING"]],"expect":["9300768","902715"]}
+{"segments":[["reviewed","REVIEWED"],["before","LT"],["2020","DATE"]],"expect":["902715","944073","28189985"]}
+{"segments":[["2022","DATE"],["-","RANGE"],["2023","DATE"],["reviewed","REVIEWED"]],"expect":["59290743","42293204","60177373","406235","6947958","30899929","17905322","13651","25111004","41807452","40961427"]}
+{"segments":[["tolkien","AUTHOR"],["or","OR"],["herbert","AUTHOR"]],"expect":["18512","15241","34","234225"]}
+{"segments":[["harry poter","TITLE"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["alchemist","TITLE"]],"expect":["865"]}
+{"segments":[["educated","TITLE"],["review","O"]],"expect":["35133922"]}
+{"segments":[["any","O"],["murakami","AUTHOR"],["?","O"]],"expect":[]}
+{"segments":[["pualo coelho","AUTHOR"]],"expect":["865"]}
+{"segments":[["which all books you read in","O"],["2021","DATE"]],"expect":["2315892"]}
+{"segments":[["5 star","RATING"],["books from","O"],["last year","DATE"]],"expect":[]}
+{"segments":[["boks you read in","O"],["2019","DATE"],["with","O"],["3 stars","RATING"]],"expect":["944073","14497","34228260","25067046","40390756","29981261"]}
+{"segments":[["hi, can you tell me which books you have givn","O"],["5 stars","RATING"],["to in","O"],["2023","DATE"]],"expect":["59290743","57640287","6947958","30899929"]}
+{"segments":[["what is your view on","O"],["the alchemist","TITLE"],[", i just finished it yesterday","O"]],"expect":["865"]}
+{"segments":[["lord of the flies","TITLE"]],"expect":["7624"]}
+{"segments":[["favourites","RATING"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["orwell","AUTHOR"]],"expect":["40961427"]}
+{"segments":[["satirical","TEXT"]],"expect":["59290743"]}
+{"segments":[["Bartleby","TITLE"]],"expect":["114230"]}
+{"segments":[["your","O"],["favourite","RATING"],["books by","O"],["Hemingway","AUTHOR"]],"expect":["10799"]}
+{"segments":[["what did you make of","O"],["1984","TITLE"]],"expect":["40961427"]}
+{"segments":[["everything you read in the","O"],["summer of 2019","DATE"]],"expect":["28189985","1953"]}
+{"segments":[["I teach","O"],["Giovanni's Room","TITLE"],["to my sixth form, what did you think of it?","O"]],"expect":["406235"]}
+{"segments":[["anything by","O"],["Orwell","AUTHOR"],["or","OR"],["Golding","AUTHOR"]],"expect":["40961427","7624"]}
+{"segments":[["november 9","TITLE"]],"expect":["25111004"]}
+{"segments":[["colleen hoover","AUTHOR"]],"expect":["25111004"]}
+{"segments":[["red risng","TITLE"]],"expect":["20697410","52880778"]}
+{"segments":[["worst","RATING"],["books","O"]],"expect":["25111004","28189985"]}
+{"segments":[["last year","DATE"]],"expect":["770615","20697410"]}
+{"segments":[["did u like","O"],["fairy tale","TITLE"]],"expect":["60177373"]}
+{"segments":[["what books did u","O"],["hate","RATING"]],"expect":["25111004","28189985"]}
+{"segments":[["coleen hover","AUTHOR"],["books u","O"],["hated","RATING"]],"expect":["25111004"]}
+{"segments":[["ok so what did u rate","O"],["home befor dark","TITLE"],["lol my roommate is reading it rn","O"]],"expect":["50833559"]}
+{"segments":[["riley sager","AUTHOR"],["or","OR"],["colleen hoover","AUTHOR"]],"expect":["50833559","25111004"]}
+{"segments":[["THE BOURNE IDENTITY","TITLE"]],"expect":["7869"]}
+{"segments":[["LUDLUM","AUTHOR"]],"expect":["15769","7869"]}
+{"segments":[["STUART WOODS","AUTHOR"]],"expect":["28815373"]}
+{"segments":[["HELLO I AM LOOKING FOR TEH","O"],["BOURNE SUPREMACY","TITLE"],["DO YOU HAVE IT","O"]],"expect":["15769"]}
+{"segments":[["SMOOTH OPERATER","TITLE"]],"expect":["28815373"]}
+{"segments":[["BOOKS BY","O"],["STEVEN KING","AUTHOR"]],"expect":["10614","60177373","30753330","233667","9917996","36124936"]}
+{"segments":[["WHAT DID YOU READ IN","O"],["MARCH 2019","DATE"]],"expect":["136251","1254642"]}
+{"segments":[["BOOKS WITH","O"],["4 STARS","RATING"],["FROM","O"],["2024","DATE"]],"expect":["778861","8866589"]}
+{"segments":[["DO YOU HAVE ANY OF THE","O"],["BOURNE","TITLE"],["BOOKS ON HERE I USED TO OWN THEM ALL","O"]],"expect":["15769","7869"]}
+{"segments":[["ANYTHING BY","O"],["LUDLUM","AUTHOR"],["OR","OR"],["WOODS","AUTHOR"]],"expect":["28815373","15769","7869"]}
+{"segments":[["kafka","AUTHOR"]],"expect":["41807452"]}
+{"segments":[["Rainer Maria Rilke","AUTHOR"]],"expect":["8866589"]}
+{"segments":[["norse mythology","TITLE"]],"expect":["37903770"]}
+{"segments":[["december 2022","DATE"]],"expect":["42293204","41807452","40961427"]}
+{"segments":[["all books from","O"],["Remarque","AUTHOR"]],"expect":["355697"]}
+{"segments":[["books what you have read","O"],["2022","DATE"]],"expect":["42293204","41807452","40961427","9300768","472331","4069","21611","233667"]}
+{"segments":[["which books have you with","O"],["5 stars","RATING"],["rated","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["review of","O"],["leters to a young poet","TITLE"]],"expect":["8866589"]}
+{"segments":[["Hello, I search the","O"],["Kafka","AUTHOR"],["book which you have read in","O"],["2022","DATE"],[", how is the rating?","O"]],"expect":["41807452"]}
+{"segments":[["books from","O"],["Kafka","AUTHOR"],["and","O"],["Rilke","AUTHOR"]],"expect":["8866589","41807452"]}
+{"segments":[["first law","TITLE"]],"expect":["902715","944073","40997691"]}
+{"segments":[["joe abercrombe","AUTHOR"]],"expect":["13521459","9300768","2315892","902715","944073","40997691"]}
+{"segments":[["the heroes","TITLE"]],"expect":["9300768"]}
+{"segments":[["lotr","TITLE"]],"expect":["18512","15241","34"],"note":"common short name for the series"}
+{"segments":[["brandon sanderson","AUTHOR"]],"expect":[]}
+{"segments":[["first law","TITLE"],["books","O"],["with a review","REVIEWED"]],"expect":["902715","944073"]}
+{"segments":[["abercombie","AUTHOR"],["books you gave a","O"],["3","RATING"]],"expect":["13521459","944073"]}
+{"segments":[["how was","O"],["best servd cold","TITLE"]],"expect":["2315892"]}
+{"segments":[["havent read","O"],["red country","TITLE"],["yet, was it any good","O"]],"expect":["13521459"]}
+{"segments":[["abercrombie","AUTHOR"],["but not","NOT"],["first law","TITLE"]],"expect":["13521459","9300768","2315892"]}
+{"segments":[["Carmen Maria Machado","AUTHOR"]],"expect":["43317482"]}
+{"segments":[["In the Dream House","TITLE"]],"expect":["43317482"]}
+{"segments":[["this year","DATE"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers"]}
+{"segments":[["the alchemyst","TITLE"]],"expect":["865"]}
+{"segments":[["garcia marquez","AUTHOR"]],"expect":[]}
+{"segments":[["books of","O"],["Neil Geiman","AUTHOR"]],"expect":["37903770","14497","40090596"]}
+{"segments":[["the books that you","O"],["loved","RATING"],["in","O"],["2019","DATE"]],"expect":["30753330","168646","902715","40090596","6937624","1"]}
+{"segments":[["do you have reading","O"],["Frankenstein","TITLE"],["?","O"]],"expect":[]}
+{"segments":[["books whit","O"],["5 stars","RATING"],["of","O"],["stephen king","AUTHOR"]],"expect":["10614","30753330"]}
+{"segments":[["sorry for my english, i want to see the books you read in","O"],["octuber 2023","DATE"]],"expect":["160010","114230","57640287"]}
+{"segments":[["Jane Jacobs","AUTHOR"]],"expect":["30899929"]}
+{"segments":[["Nashville","TEXT"]],"expect":["30899929"]}
+{"segments":[["History of Architecture","TITLE"]],"expect":["42293204"]}
+{"segments":[["August 2023","DATE"]],"expect":["6947958"]}
+{"segments":[["At least","GTE"],["4 stars","RATING"],["since","GTE"],["2022","DATE"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","10799","778861","59290743","39507318","42293204","10614","60177373","133518","8866589","160010","114230","57640287","6947958","30899929","13651","56048747","41807452","9300768","472331","4069","21611","233667"]}
+{"segments":[["Books rated","O"],["below","LT"],["3","RATING"]],"expect":["50833559","25111004","9591398","28189985"]}
+{"segments":[["city planning","TEXT"]],"expect":["30899929"]}
+{"segments":[["Where do you mention","O"],["capitalism","TEXT"]],"expect":["13651"]}
+{"segments":[["Please list the books read","O"],["after","GT"],["June 2023","DATE"],["that you rated","O"],["5 stars","RATING"]],"expect":["10799","59290743","39507318","10614","133518","57640287","6947958","30899929"]}
+{"segments":[["Between","RANGE"],["2020","DATE"],["and","RANGE"],["2021","DATE"],[",","O"],["4 stars","RATING"]],"expect":["2315892","9917996","43317482"]}
+{"segments":[["the things they carried","TITLE"]],"expect":["133518"]}
+{"segments":[["hatchet","TITLE"]],"expect":["34228260"]}
+{"segments":[["tim o'brien","AUTHOR"]],"expect":["133518"]}
+{"segments":[["lord of the flys","TITLE"]],"expect":["7624"]}
+{"segments":[["can u tell me if u ever red","O"],["lord of the flies","TITLE"],["for school","O"]],"expect":["7624"]}
+{"segments":[["passing","TITLE"],["review","O"]],"expect":["57640287"]}
+{"segments":[["what did u think of","O"],["a tale of two cities","TITLE"]],"expect":["1953"]}
+{"segments":[["did you read","O"],["the great gatsby","TITLE"]],"expect":[]}
+{"segments":[["the things they caried","TITLE"],["rating","O"]],"expect":["133518"]}
+{"segments":[["hey i need to write about","O"],["all quite on the western front","TITLE"],["did you ever read it","O"]],"expect":["355697"]}
+{"segments":[["Peter Swanson","AUTHOR"]],"expect":["40390756"]}
+{"segments":[["the outsider","TITLE"]],"expect":["36124936"]}
+{"segments":[["Which ones did you finish in","O"],["2019","DATE"],["and give","O"],["5 stars","RATING"],["? Need a gift for my brother","O"]],"expect":["30753330","168646","902715","40090596","6937624","1"]}
+{"segments":[["4 stars","RATING"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","778861","6288","42293204","60177373","8866589","160010","114230","13651","56048747","136251","41807452","472331","4069","2315892","233667","9917996","43317482","15956006","1953","40997691","1254642","355697","36124936"]}
+{"segments":[["the plot","TITLE"],["?","O"]],"expect":["56048747"]}
+{"segments":[["Before She New Him","TITLE"],[", how many stars?","O"]],"expect":["40390756"]}
+{"segments":[["King","AUTHOR"],["books you read in","O"],["2019","DATE"]],"expect":["30753330","36124936"]}
+{"segments":[["at least","GTE"],["4 stars","RATING"],["by","O"],["stephen king","AUTHOR"]],"expect":["10614","60177373","30753330","233667","9917996","36124936"]}
+{"segments":[["Looking for something for the plane, what","O"],["Stephen King","AUTHOR"],["books did you give","O"],["5 stars","RATING"],["?","O"]],"expect":["10614","30753330"]}
+{"segments":[["swansen","AUTHOR"],["or","OR"],["sager","AUTHOR"]],"expect":["50833559","40390756"]}
+{"segments":[["Yoshikawa","AUTHOR"]],"expect":["102030"]}
+{"segments":[["Musashi","TITLE"]],"expect":["102030"]}
+{"segments":[["I would like to know which books you read in","O"],["spring 2023","DATE"]],"expect":["13651"]}
+{"segments":[["May 2020","DATE"]],"expect":["37903770","43317482"]}
+{"segments":[["Passing","TITLE"]],"expect":["57640287"]}
+{"segments":[["book by","O"],["Eiji Yosikawa","AUTHOR"]],"expect":["102030"]}
+{"segments":[["no date","UNDATED"],["books","O"]],"expect":["7061365","355697","5","15881","3","18512","15241","2160454","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["Your rating of","O"],["The Road","TITLE"]],"expect":["6288"]}
+{"segments":[["Books read in","O"],["fall 2023","DATE"]],"expect":["59290743","160010","406235","114230","57640287"]}
+{"segments":[["Excuse me, what is your opinion of","O"],["Sea Oak","TITLE"],["by","O"],["George Saunders","AUTHOR"],["?","O"]],"expect":["59290743"]}
+{"segments":[["misery","TITLE"]],"expect":["10614"]}
+{"segments":[["salems lot","TITLE"]],"expect":["9917996"]}
+{"segments":[["fairy tale","TITLE"]],"expect":["60177373"]}
+{"segments":[["favorite","RATING"],["books","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["stehpen king","AUTHOR"]],"expect":["10614","60177373","30753330","233667","9917996","36124936"]}
+{"segments":[["pet sematary","TITLE"]],"expect":[]}
+{"segments":[["stuff u","O"],["realy liked","RATING"],["in","O"],["2023","DATE"]],"expect":["60177373","160010","114230","13651","56048747"]}
+{"segments":[["king","AUTHOR"],["books","O"],["without a review","UNREVIEWED"]],"expect":["30753330","233667","9917996","36124936"]}
+{"segments":[["omg i just finished","O"],["msery","TITLE"],["what did you rate it","O"]],"expect":["10614"]}
+{"segments":[["stephen king","AUTHOR"],["except","NOT"],["5 stars","RATING"]],"expect":["60177373","233667","9917996","36124936"]}
+{"segments":[["Hamlin","AUTHOR"]],"expect":["42293204"]}
+{"segments":[["michelangelo","TITLE"]],"expect":["6947958"]}
+{"segments":[["renaissance","TEXT"]],"expect":["6947958"]}
+{"segments":[["William E. Wallace","AUTHOR"]],"expect":["6947958"]}
+{"segments":[["histroy of architecture","TITLE"]],"expect":["42293204"]}
+{"segments":[["reviewed","REVIEWED"],["books which you read in","O"],["2023","DATE"]],"expect":["59290743","60177373","406235","6947958","30899929","17905322","13651","25111004"]}
+{"segments":[["michelangelo","TITLE"],["book review","O"]],"expect":["6947958"]}
+{"segments":[["the death and life of great american cities","TITLE"],["5 stars","RATING"]],"expect":["30899929"]}
+{"segments":[["My colleague showed me this page, which","O"],["reviewed","REVIEWED"],["books do you have from","O"],["2022","DATE"],["?","O"]],"expect":["42293204","41807452","40961427"]}
+{"segments":[["I am interested in what you have rated","O"],["4","RATING"],["or more","GTE"],["in","O"],["2022","DATE"]],"expect":["42293204","41807452","9300768","472331","4069","21611","233667"]}
+{"segments":[["Tara Westover","AUTHOR"]],"expect":["35133922"]}
+{"segments":[["susan orlean","AUTHOR"]],"expect":["39507318"]}
+{"segments":[["five stars","RATING"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["fall 2019","DATE"]],"expect":["6288","168646","9591398","40090596","15956006","34228260","25067046"]}
+{"segments":[["anthology","TEXT"]],"expect":["778861","17905322"]}
+{"segments":[["best","RATING"],["books of","O"],["2024","DATE"]],"expect":["10799","39507318","10614","133518"]}
+{"segments":[["reviewed","REVIEWED"],["books from","O"],["2024","DATE"]],"expect":["10799","778861","52880778","39507318","10614","50833559","133518","13521459","8866589"]}
+{"segments":[["5 star","RATING"],["reads","O"],["after","GT"],["2022","DATE"]],"expect":["10799","59290743","39507318","10614","133518","57640287","6947958","30899929"]}
+{"segments":[["I'm picking our next book club read, which ones from","O"],["2023","DATE"],["did you give","O"],["5 stars","RATING"]],"expect":["59290743","57640287","6947958","30899929"]}
+{"segments":[["between","RANGE"],["2023","DATE"],["and","RANGE"],["2025","DATE"],["with reviews","REVIEWED"]],"expect":["770615","20697410","10799","778861","52880778","59290743","39507318","10614","60177373","50833559","133518","13521459","8866589","406235","6947958","30899929","17905322","13651","25111004"]}
+{"segments":[["great american cities","TITLE"]],"expect":["30899929"]}
+{"segments":[["Italo Calvino","AUTHOR"]],"expect":[]}
+{"segments":[["by","O"],["jane jacobs","AUTHOR"]],"expect":["30899929"]}
+{"segments":[["knoxville","TEXT"]],"expect":["30899929"]}
+{"segments":[["books mentioning","O"],["poverty","TEXT"]],"expect":["30899929"]}
+{"segments":[["what did you read in","O"],["july 2023","DATE"]],"expect":["30899929"]}
+{"segments":[["the dispossessed","TITLE"],["your rating","O"]],"expect":["13651"]}
+{"segments":[["anything on","O"],["libaries","TEXT"]],"expect":["39507318"]}
+{"segments":[["A student sent me here, which books have you given","O"],["four stars","RATING"],["or higher","GTE"],["since","GTE"],["2023","DATE"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","10799","778861","59290743","39507318","10614","60177373","133518","8866589","160010","114230","57640287","6947958","30899929","13651","56048747"]}
+{"segments":[["books from","O"],["2022","DATE"],["and","O"],["2023","DATE"],["5 stars","RATING"]],"expect":["59290743","57640287","6947958","30899929","9300768","21611"]}
+{"segments":[["hoover","AUTHOR"]],"expect":["25111004"]}
+{"segments":[["november 9","TITLE"],["review","O"]],"expect":["25111004"]}
+{"segments":[["pls show me wich books u gave","O"],["1 star","RATING"],["i wanna argue lol","O"]],"expect":["25111004","28189985"]}
+{"segments":[["favrite","RATING"],["books","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["summer 2024","DATE"]],"expect":["10614","50833559","133518"]}
+{"segments":[["whats your","O"],["favourit","RATING"],["book from","O"],["2022","DATE"]],"expect":["9300768","21611"]}
+{"segments":[["books that were just","O"],["ok","RATING"]],"expect":["50833559","9591398"]}
+{"segments":[["did you like","O"],["novmber 9","TITLE"]],"expect":["25111004"]}
+{"segments":[["1 star","RATING"],["books pls","O"]],"expect":["25111004","28189985"]}
+{"segments":[["hiii do you have any","O"],["emily henry","AUTHOR"],["books on your list i cant find them","O"]],"expect":[]}
+{"segments":[["Ray Bradbury","AUTHOR"]],"expect":["17905322"]}
+{"segments":[["Battlefield Earth","TITLE"]],"expect":["28189985"]}
+{"segments":[["star wars","TITLE"]],"expect":["25067046"]}
+{"segments":[["The Forever War","TITLE"]],"expect":["21611"]}
+{"segments":[["Lost Stars","TITLE"],["by","O"],["Claudia Gray","AUTHOR"]],"expect":["25067046"]}
+{"segments":[["Did you ever get to","O"],["Ender's Game","TITLE"],["?","O"]],"expect":["375802"]}
+{"segments":[["Battlefield Earth","TITLE"],[": what did you rate it?","O"]],"expect":["28189985"]}
+{"segments":[["Books by","O"],["L. Ron Hubbard","AUTHOR"]],"expect":["28189985"]}
+{"segments":[["Heard you finished","O"],["The Martian Chronicles","TITLE"],["a while back, what did you think of it?","O"]],"expect":["17905322"]}
+{"segments":[["Haldeman","AUTHOR"],["or","OR"],["Bradbury","AUTHOR"]],"expect":["17905322","21611"]}
+{"segments":[["Slaughterhouse-Five","TITLE"]],"expect":["168646"]}
+{"segments":[["'Salem's Lot","TITLE"]],"expect":["9917996"]}
+{"segments":[["J.R.R. Tolkien","AUTHOR"]],"expect":["18512","15241","34"]}
+{"segments":[["Not reviewed","UNREVIEWED"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers","7061365","865","6288","18007564","30753330","160010","114230","57640287","168646","56048747","136251","9300768","472331","4069","2315892","21611","233667","35133922","9917996","16992","375802","37903770","9591398","43317482","14497","40090596","15956006","34228260","25067046","1953","40997691","40390756","29981261","1254642","355697","36124936","6937624","1","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["bloated","TEXT"]],"expect":["50833559","28189985"]}
+{"segments":[["Your","O"],["5-star","RATING"],["books from","O"],["2020","DATE"]],"expect":["35133922","16992"]}
+{"segments":[["Anything","O"],["without a review","UNREVIEWED"],["from","O"],["2022","DATE"],["?","O"]],"expect":["9300768","472331","4069","21611","233667"]}
+{"segments":[["What did you give","O"],["Man's Search for Meaning","TITLE"],["?","O"]],"expect":["4069"]}
+{"segments":[["Everything from","O"],["2024","DATE"],[",","O"],["excluding","NOT"],["Hemingway","AUTHOR"]],"expect":["52880778","39507318","10614","50833559","133518","13521459","8866589"]}
+{"segments":[["3","RATING"],["-","RANGE"],["4 stars","RATING"],[",","O"],["2024","DATE"]],"expect":["778861","52880778","13521459","8866589"]}
+{"segments":[["george orwel","AUTHOR"]],"expect":["40961427"]}
+{"segments":[["1984","TITLE"]],"expect":["40961427"]}
+{"segments":[["sapiens","TITLE"]],"expect":[]}
+{"segments":[["franz kafca","AUTHOR"]],"expect":["41807452"]}
+{"segments":[["man's search for meaning","TITLE"]],"expect":["4069"]}
+{"segments":[["the books of","O"],["january 2023","DATE"]],"expect":["60177373","25111004"]}
+{"segments":[["what is the note for","O"],["the forever war","TITLE"]],"expect":["21611"]}
+{"segments":[["all books with","O"],["3 stars","RATING"],["in","O"],["2020","DATE"]],"expect":["375802","37903770"]}
+{"segments":[["wich books you read in","O"],["november 2022","DATE"]],"expect":["9300768"]}
+{"segments":[["hello friend, in","O"],["2022","DATE"],["which books you gave","O"],["4 stars","RATING"],["only","O"]],"expect":["42293204","41807452","472331","4069","233667"]}
+{"segments":[["harry potter","TITLE"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["chamber of secerts","TITLE"]],"expect":["15881"]}
+{"segments":[["percy jackson","TITLE"]],"expect":[]}
+{"segments":[["hary poter","TITLE"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["which","O"],["harry potter","TITLE"],["book did you give","O"],["4 stars","RATING"],["i want to guess","O"]],"expect":["136251"]}
+{"segments":[["goblit of fire","TITLE"]],"expect":["2160454"]}
+{"segments":[["do you have","O"],["prisoner of azkaban","TITLE"]],"expect":["5"]}
+{"segments":[["is","O"],["hachet","TITLE"],["a good book","O"]],"expect":["34228260"]}
+{"segments":[["how many","O"],["harry potter","TITLE"],["books did you read","O"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["my dad said you read","O"],["the girl who circumnavigated fairyland","TITLE"],["is that true","O"]],"expect":["9591398"]}
+{"segments":[["melville","AUTHOR"]],"expect":["114230"]}
+{"segments":[["bulgakov","AUTHOR"]],"expect":[]}
+{"segments":[["farewell to arms","TITLE"]],"expect":["10799"]}
+{"segments":[["2021","DATE"],["books","O"]],"expect":["2315892"]}
+{"segments":[["with review","REVIEWED"]],"expect":["770615","20697410","10799","778861","52880778","59290743","39507318","42293204","10614","60177373","50833559","133518","13521459","8866589","406235","6947958","30899929","17905322","13651","25111004","41807452","40961427","902715","944073","28189985"]}
+{"segments":[["give all books of","O"],["hemingway","AUTHOR"]],"expect":["770615","10799","778861"]}
+{"segments":[["wich book has","O"],["1 star","RATING"]],"expect":["25111004","28189985"]}
+{"segments":[["books","O"],["before","LT"],["february 2019","DATE"]],"expect":["865","18007564","30753330","34"]}
+{"segments":[["is there","O"],["dostoyevski","AUTHOR"],["in list","O"]],"expect":[]}
+{"segments":[["please show books where you put","O"],["5","RATING"],["and read","O"],["after","GT"],["2023","DATE"]],"expect":["10799","39507318","10614","133518"]}
+{"segments":[["nella larsen","AUTHOR"],["books","O"]],"expect":["57640287"]}
+{"segments":[["giovanni's room","TITLE"]],"expect":["406235"]}
+{"segments":[["james baldwin","AUTHOR"]],"expect":["406235"]}
+{"segments":[["rebeca west","AUTHOR"]],"expect":["160010"]}
+{"segments":[["october 2019","DATE"]],"expect":["9591398","40090596","15956006"]}
+{"segments":[["anything about","O"],["bullfighting","TEXT"]],"expect":["770615"]}
+{"segments":[["baldwin","AUTHOR"],["book you gave","O"],["3 stars","RATING"]],"expect":["406235"]}
+{"segments":[["reviewed","REVIEWED"],["4 star","RATING"],["books","O"]],"expect":["770615","20697410","778861","42293204","60177373","8866589","13651","41807452"]}
+{"segments":[["larsen","AUTHOR"],["and","O"],["baldwin","AUTHOR"]],"expect":["406235","57640287"]}
+{"segments":[["wondering if you ever read","O"],["normal people","TITLE"],["by","O"],["sally rooney","AUTHOR"]],"expect":[]}
+{"segments":[["The Things They Carried","TITLE"],["review","O"]],"expect":["133518"]}
+{"segments":[["Hemingway","AUTHOR"],["books","O"]],"expect":["770615","10799","778861"]}
+{"segments":[["Catch-22","TITLE"]],"expect":[]}
+{"segments":[["All Quiet on the Westen Front","TITLE"]],"expect":["355697"]}
+{"segments":[["Spanish Civil War","TEXT"]],"expect":["778861"]}
+{"segments":[["Do you have","O"],["The Forever War","TITLE"],["by","O"],["Joe Haldeman","AUTHOR"],["?","O"]],"expect":["21611"]}
+{"segments":[["Farwell to Arms","TITLE"],["by","O"],["Hemmingway","AUTHOR"]],"expect":["10799"]}
+{"segments":[["Which one mentions","O"],["boxers","TEXT"]],"expect":["778861"]}
+{"segments":[["My wife says you read a lot of","O"],["Hemingway","AUTHOR"],[", which one did you give","O"],["5 stars","RATING"],["?","O"]],"expect":["10799"]}
+{"segments":[["Hemmingway","AUTHOR"],["or","OR"],["O'Brien","AUTHOR"]],"expect":["770615","10799","778861","133518"]}
+{"segments":[["Art Matters","TITLE"]],"expect":["40090596"]}
+{"segments":[["Poynter","AUTHOR"]],"expect":["7061365"]}
+{"segments":[["Ten Lectures on Art","TITLE"]],"expect":["7061365"]}
+{"segments":[["michaelangelo","TITLE"]],"expect":["6947958"]}
+{"segments":[["Neil Gaiman","AUTHOR"],["with","O"],["5 stars","RATING"]],"expect":["40090596"]}
+{"segments":[["What have you read in","O"],["august 2023","DATE"],["?","O"]],"expect":["6947958"]}
+{"segments":[["Books read in the","O"],["winter 2022","DATE"]],"expect":["42293204","60177373","56048747","25111004","41807452","40961427"]}
+{"segments":[["Have you","O"],["The Story of Art","TITLE"],["on the list?","O"]],"expect":[]}
+{"segments":[["I would like to see the","O"],["reviewed","REVIEWED"],["books which you gave","O"],["5 stars","RATING"],["in","O"],["2023","DATE"]],"expect":["59290743","6947958","30899929"]}
+{"segments":[["Wallace","AUTHOR"],["or","OR"],["Poynter","AUTHOR"]],"expect":["7061365","6947958"]}
+{"segments":[["watchmen","TITLE"]],"expect":["472331"]}
+{"segments":[["alan moore","AUTHOR"]],"expect":["472331"]}
+{"segments":[["mark waid","AUTHOR"]],"expect":["16992"]}
+{"segments":[["kingdm come","TITLE"]],"expect":["16992"]}
+{"segments":[["4","RATING"],["+","GTE"],["stars","RATING"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","10799","778861","6288","59290743","39507318","42293204","10614","60177373","30753330","133518","8866589","160010","114230","57640287","6947958","30899929","168646","13651","56048747","136251","41807452","9300768","472331","4069","2315892","21611","233667","35133922","9917996","16992","902715","43317482","40090596","15956006","1953","40997691","1254642","355697","36124936","6937624","1"]}
+{"segments":[["did you like","O"],["kingdom come","TITLE"]],"expect":["16992"]}
+{"segments":[["top rated","RATING"],["from","O"],["2020","DATE"]],"expect":["35133922","16992"]}
+{"segments":[["stuff","O"],["up to","LTE"],["2 stars","RATING"]],"expect":["50833559","25111004","9591398","28189985"]}
+{"segments":[["books","O"],["since","GTE"],["2024","DATE"],["with a review","REVIEWED"]],"expect":["770615","20697410","10799","778861","52880778","39507318","10614","50833559","133518","13521459","8866589"]}
+{"segments":[["4 stars","RATING"],["but not","NOT"],["stephen king","AUTHOR"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","778861","6288","42293204","8866589","160010","114230","13651","56048747","136251","41807452","472331","4069","2315892","43317482","15956006","1953","40997691","1254642","355697"]}
+{"segments":[["viktor frankl","AUTHOR"]],"expect":["4069"]}
+{"segments":[["victor frankel","AUTHOR"]],"expect":["4069"]}
+{"segments":[["i am curious abuot the books you read","O"],["since","GTE"],["2023","DATE"],["that have","O"],["4 stars","RATING"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","778861","60177373","8866589","160010","114230","13651","56048747"]}
+{"segments":[["2020","DATE"],["5 stars","RATING"]],"expect":["35133922","16992"]}
+{"segments":[["books you read in the","O"],["sumer of 2022","DATE"]],"expect":["472331","4069"]}
+{"segments":[["is there any book by","O"],["Oliver Sacks","AUTHOR"]],"expect":[]}
+{"segments":[["which books did you","O"],["love","RATING"],["in","O"],["2023","DATE"]],"expect":["59290743","57640287","6947958","30899929"]}
+{"segments":[["letters to a young poet","TITLE"],[", how many stars?","O"]],"expect":["8866589"]}
+{"segments":[["could you show only the books of","O"],["2022","DATE"],["without review","UNREVIEWED"],["please","O"]],"expect":["9300768","472331","4069","21611","233667"]}
+{"segments":[["all from","O"],["2022","DATE"],["except","NOT"],["4 stars","RATING"]],"expect":["40961427","9300768","21611"]}
+{"segments":[["the road","TITLE"]],"expect":["6288"]}
+{"segments":[["fary tale","TITLE"]],"expect":["60177373"]}
+{"segments":[["harrypotter","TITLE"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["before she knew him","TITLE"],["review","O"]],"expect":["40390756"]}
+{"segments":[["what was","O"],["educated","TITLE"],["like","O"]],"expect":["35133922"]}
+{"segments":[["books frm","O"],["last yr","DATE"]],"expect":["770615","20697410"]}
+{"segments":[["loved","RATING"],["books from","O"],["2020","DATE"]],"expect":["35133922","16992"]}
+{"segments":[["do u have","O"],["the hobbit","TITLE"]],"expect":[]}
+{"segments":[["trying to remember the name of the","O"],["gary paulson","AUTHOR"],["book we all read in school","O"]],"expect":["34228260"]}
+{"segments":[["gaiman","AUTHOR"],["or","OR"],["king","AUTHOR"],[",","O"],["5 stars","RATING"]],"expect":["10614","30753330","40090596"]}
+{"segments":[["Alan Moore","AUTHOR"],["books","O"]],"expect":["472331"]}
+{"segments":[["Kingdom Come","TITLE"],["review","O"]],"expect":["16992"]}
+{"segments":[["Could you list everything by","O"],["Gaiman","AUTHOR"],["that you read","O"],["before","LT"],["2020","DATE"],["?","O"]],"expect":["14497","40090596"]}
+{"segments":[["watchmn","TITLE"]],"expect":["472331"]}
+{"segments":[["What did ye give","O"],["Watchmen","TITLE"],["?","O"]],"expect":["472331"]}
+{"segments":[["owt by","O"],["Frank Miller","AUTHOR"],["?","O"]],"expect":[]}
+{"segments":[["Gaiman","AUTHOR"],["read in","O"],["2019","DATE"]],"expect":["14497","40090596"]}
+{"segments":[["under","LT"],["4 stars","RATING"],["by","O"],["Neil Gaiman","AUTHOR"]],"expect":["37903770","14497"]}
+{"segments":[["My customers keep asking about","O"],["Neverwhere","TITLE"],[", how did you find it?","O"]],"expect":["14497"]}
+{"segments":[["Moore","AUTHOR"],["or","OR"],["Waid","AUTHOR"]],"expect":["472331","16992"]}
+{"segments":[["ursula k le guin","AUTHOR"]],"expect":["13651"]}
+{"segments":[["the dispossessed","TITLE"]],"expect":["13651"]}
+{"segments":[["the dispossesed","TITLE"]],"expect":["13651"]}
+{"segments":[["hello i am lerning english, which","O"],["hemingway","AUTHOR"],["books you have","O"],["reviewed","REVIEWED"]],"expect":["770615","10799","778861"]}
+{"segments":[["2024","DATE"],["books","O"]],"expect":["10799","778861","52880778","39507318","10614","50833559","133518","13521459","8866589"]}
+{"segments":[["book of","O"],["herman melvile","AUTHOR"]],"expect":["114230"]}
+{"segments":[["you give","O"],["2 stars","RATING"],["to which book","O"]],"expect":["50833559","9591398"]}
+{"segments":[["5 star","RATING"],["book in","O"],["2019","DATE"]],"expect":["30753330","168646","902715","40090596","6937624","1"]}
+{"segments":[["i saw","O"],["socialism","TEXT"],["mentioned in one of these, which book was that","O"]],"expect":["13651"]}
+{"segments":[["hello, i want to know which","O"],["neil gaiman","AUTHOR"],["book has","O"],["3 stars","RATING"],["from you","O"]],"expect":["37903770","14497"]}
+{"segments":[["Diferent Seasons","TITLE"]],"expect":["30753330"]}
+{"segments":[["Agatha Christie","AUTHOR"]],"expect":[]}
+{"segments":[["Fairy Tale","TITLE"],["review","O"]],"expect":["60177373"]}
+{"segments":[["Loved","RATING"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["Did you enjoy","O"],["The Library Book","TITLE"],["?","O"]],"expect":["39507318"]}
+{"segments":[["Books by","O"],["Susan Orleans","AUTHOR"]],"expect":["39507318"]}
+{"segments":[["Books you gave","O"],["two stars","RATING"]],"expect":["50833559","9591398"]}
+{"segments":[["Books","O"],["with reviews","REVIEWED"],["by","O"],["Stephen King","AUTHOR"]],"expect":["10614","60177373"]}
+{"segments":[["Your mother told me about this list! Which ones did you read","O"],["last year","DATE"],["?","O"]],"expect":["770615","20697410"]}
+{"segments":[["All the","O"],["five star","RATING"],["books","O"],["except","NOT"],["Rowling","AUTHOR"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596"]}
+{"segments":[["since","GTE"],["2024","DATE"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers","770615","20697410","10799","778861","52880778","39507318","10614","50833559","133518","13521459","8866589"]}
+{"segments":[["before","LT"],["2019","DATE"]],"expect":["865","18007564","34"]}
+{"segments":[["undated","UNDATED"]],"expect":["7061365","355697","5","15881","3","18512","15241","2160454","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["rating","O"],["above","GT"],["4","RATING"],["in","O"],["2022","DATE"]],"expect":["9300768","21611"]}
+{"segments":[["3 stars","RATING"],["or less","LTE"],[",","O"],["2024","DATE"]],"expect":["52880778","50833559","13521459"]}
+{"segments":[["read","O"],["until","LTE"],["2018","DATE"]],"expect":["865","18007564","34"]}
+{"segments":[["abercrombie","AUTHOR"],["after","GT"],["2019","DATE"]],"expect":["13521459","9300768","2315892"]}
+{"segments":[["unreviewed","UNREVIEWED"],["5 star","RATING"],["books","O"]],"expect":["30753330","57640287","168646","9300768","21611","35133922","16992","40090596","6937624","1"]}
+{"segments":[["2019","DATE"],["to","RANGE"],["2021","DATE"],[",","O"],["king","AUTHOR"]],"expect":["30753330","9917996","36124936"]}
+{"segments":[["not","NOT"],["2019","DATE"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers","7061365","770615","20697410","10799","778861","52880778","865","18007564","59290743","39507318","42293204","10614","60177373","50833559","133518","13521459","8866589","160010","406235","114230","57640287","6947958","30899929","17905322","13651","56048747","25111004","41807452","40961427","9300768","472331","4069","2315892","21611","233667","35133922","9917996","16992","375802","37903770","43317482","355697","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["deathly hallows","TITLE"]],"expect":["136251"]}
+{"segments":[["half blood prince","TITLE"]],"expect":["1"]}
+{"segments":[["jk rolling","AUTHOR"]],"expect":["136251","6937624","1","5","15881","3","2160454"]}
+{"segments":[["azkeban","TITLE"]],"expect":["5"]}
+{"segments":[["order of the pheonix","TITLE"]],"expect":["6937624"]}
+{"segments":[["5 star","RATING"],["harry potter","TITLE"],["books","O"]],"expect":["6937624","1"]}
+{"segments":[["which","O"],["harry potter","TITLE"],["did u read in","O"],["march 2019","DATE"]],"expect":["136251"]}
+{"segments":[["did you read","O"],["sorcerors stone","TITLE"]],"expect":["3"]}
+{"segments":[["omg im rereading","O"],["deathly halows","TITLE"],["for like the 5th time, what did u rate it","O"]],"expect":["136251"]}
+{"segments":[["harry potter","TITLE"],["not","NOT"],["5 stars","RATING"]],"expect":["136251","5","15881","3","2160454"]}
+{"segments":[["5 star","RATING"],["books","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["reviewed","REVIEWED"],["books","O"]],"expect":["770615","20697410","10799","778861","52880778","59290743","39507318","42293204","10614","60177373","50833559","133518","13521459","8866589","406235","6947958","30899929","17905322","13651","25111004","41807452","40961427","902715","944073","28189985"]}
+{"segments":[["best","RATING"],["books","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["2025","DATE"]],"expect":["770615","20697410"]}
+{"segments":[["atomic habits","TITLE"]],"expect":[]}
+{"segments":[["fave","RATING"],["books from","O"],["2019","DATE"]],"expect":["30753330","168646","902715","40090596","6937624","1"]}
+{"segments":[["books you read","O"],["this year","DATE"]],"expect":["duvals-artistic-anatomy","102030","foundation","in-the-cart","the-singers"]}
+{"segments":[["4 star","RATING"],["books in","O"],["2024","DATE"]],"expect":["778861","8866589"]}
+{"segments":[["how many books did you read in","O"],["2023","DATE"]],"expect":["59290743","60177373","160010","406235","114230","57640287","6947958","30899929","17905322","13651","56048747","25111004"]}
+{"segments":[["just checking what a candidate reads, show me your","O"],["favorite","RATING"],["books from","O"],["2023","DATE"]],"expect":["59290743","57640287","6947958","30899929"]}
+{"segments":[["Norse Mythology","TITLE"],["rating","O"]],"expect":["37903770"]}
+{"segments":[["Chinua Achebe","AUTHOR"]],"expect":[]}
+{"segments":[["Collen Hoover","AUTHOR"]],"expect":["25111004"]}
+{"segments":[["surveillance","TEXT"]],"expect":["40961427"]}
+{"segments":[["where do you talk about","O"],["misinformation","TEXT"]],"expect":["40961427"]}
+{"segments":[["your thoughts on","O"],["Giovanni's Room","TITLE"]],"expect":["406235"]}
+{"segments":[["books you red in","O"],["june 2024","DATE"]],"expect":["133518"]}
+{"segments":[["4 stars","RATING"],["and up","GTE"],["since","GTE"],["2023","DATE"]],"expect":["the-singers","in-the-cart","102030","770615","20697410","10799","778861","59290743","39507318","10614","60177373","133518","8866589","160010","114230","57640287","6947958","30899929","13651","56048747"]}
+{"segments":[["Do you have anything by","O"],["Chimamanda Adichie","AUTHOR"],[", everyone here is reading her","O"]],"expect":[]}
+{"segments":[["1984","TITLE"],["or","OR"],["lord of the flies","TITLE"]],"expect":["40961427","7624"]}
+{"segments":[["daniel dafoe","AUTHOR"]],"expect":["1254642"]}
+{"segments":[["i have long break tomorow, show me","O"],["stephen king","AUTHOR"],["books with","O"],["at least","GTE"],["4 stars","RATING"]],"expect":["10614","60177373","30753330","233667","9917996","36124936"]}
+{"segments":[["firestarter","TITLE"]],"expect":["233667"]}
+{"segments":[["firestater","TITLE"],["review","O"]],"expect":["233667"]}
+{"segments":[["stephen king","AUTHOR"],["from","O"],["2022","DATE"]],"expect":["233667"]}
+{"segments":[["boks by","O"],["robert ludlum","AUTHOR"]],"expect":["15769","7869"]}
+{"segments":[["what you read","O"],["april 2019","DATE"]],"expect":["902715","944073","40390756","29981261"]}
+{"segments":[["books of","O"],["king","AUTHOR"],["with","O"],["4 starts","RATING"]],"expect":["60177373","233667","9917996","36124936"]}
+{"segments":[["good evening, do you have","O"],["the shining","TITLE"],["on this list, my wife wants to know","O"]],"expect":[]}
+{"segments":[["ludlum","AUTHOR"],["or","OR"],["swanson","AUTHOR"]],"expect":["40390756","15769","7869"]}
+{"segments":[["A Tale of Two Citys","TITLE"]],"expect":["1953"]}
+{"segments":[["Dickins","AUTHOR"]],"expect":["1953"]}
+{"segments":[["Little Women","TITLE"]],"expect":[]}
+{"segments":[["June 2019","DATE"]],"expect":["1953"]}
+{"segments":[["Best","RATING"],["book","O"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["Wich books did you","O"],["love","RATING"]],"expect":["10799","59290743","39507318","10614","30753330","133518","57640287","6947958","30899929","168646","9300768","21611","35133922","16992","902715","40090596","6937624","1"]}
+{"segments":[["The one by","O"],["Emma Marriott","AUTHOR"]],"expect":["15956006"]}
+{"segments":[["What did you think of","O"],["Robinson Cruso","TITLE"]],"expect":["1254642"]}
+{"segments":[["Didn't like","RATING"]],"expect":["25111004","28189985"]}
+{"segments":[["Hello dear, I am looking for the","O"],["Michelangelo","TITLE"],["book you told me about","O"]],"expect":["6947958"]}
+{"segments":[["red rising","TITLE"]],"expect":["20697410","52880778"]}
+{"segments":[["golden son","TITLE"]],"expect":["20697410"]}
+{"segments":[["pierce brown","AUTHOR"]],"expect":["20697410","52880778"]}
+{"segments":[["enders gmae","TITLE"]],"expect":["375802"]}
+{"segments":[["golden son","TITLE"],["worth reading?","O"]],"expect":["20697410"]}
+{"segments":[["pierce brown","AUTHOR"],["2025","DATE"]],"expect":["20697410"]}
+{"segments":[["is","O"],["dune","TITLE"],["any good","O"]],"expect":["234225"]}
+{"segments":[["about to start","O"],["the blade itself","TITLE"],[", wondering what you rated it","O"]],"expect":["944073"]}
+{"segments":[["dune","TITLE"],["or","OR"],["ender's game","TITLE"]],"expect":["375802","234225"]}
+{"segments":[["not","NOT"],["5 stars","RATING"],[",","O"],["2024","DATE"]],"expect":["778861","52880778","50833559","13521459","8866589"]}
+{"segments":[["the return of the soldier","TITLE"]],"expect":["160010"]}
+{"segments":[["saunders","AUTHOR"]],"expect":["59290743"]}
+{"segments":[["hemmingway","AUTHOR"]],"expect":["770615","10799","778861"]}
+{"segments":[["autumn 2023","DATE"]],"expect":["59290743","160010","406235","114230","57640287"]}
+{"segments":[["all the books of","O"],["hemingway","AUTHOR"],["you have read in","O"],["2025","DATE"]],"expect":["770615"]}
+{"segments":[["the books you","O"],["didn't like","RATING"]],"expect":["25111004","28189985"]}
+{"segments":[["books","O"],["without a date","UNDATED"]],"expect":["7061365","355697","5","15881","3","18512","15241","2160454","7624","28815373","15769","7869","1037549","234225"]}
+{"segments":[["the","O"],["retrun of the soldier","TITLE"],[", how many stars","O"]],"expect":["160010"]}
+{"segments":[["I would like to see what you have read","O"],["between","RANGE"],["2020","DATE"],["and","RANGE"],["2022","DATE"],[", please","O"]],"expect":["42293204","41807452","40961427","9300768","472331","4069","2315892","21611","233667","35133922","9917996","16992","375802","37903770","43317482"]}
+{"segments":[["the books of","O"],["2023","DATE"],["without","NOT"],["5 stars","RATING"]],"expect":["60177373","160010","406235","114230","17905322","13651","56048747","25111004"]}

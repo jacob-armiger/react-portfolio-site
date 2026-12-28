@@ -1,0 +1,92 @@
+# word: ways people mistype it, or confuse it with another word. Applied to filter words and filler, never to names.
+star: satr, stat, sta, str, sar, atar, staar, starr, stra
+stars: starts, satrs, stras, strs, starz, sars, atars, starss, stares, stas, start, stairs
+five: fiv, fvie, fice, fibe
+four: fuor, foru, fuour
+three: thre, tree, threee, htree
+two: tow, too, twoo
+one: oen, noe
+rated: ratd, raited, rateed, rted, reated, rated as, ranted, tated
+rating: raiting, rateing, ratting, ratign, raing, ratin, reating
+ratings: raitings, ratigns, ratins
+favorite: favorit, favourit, favrite, favorate, faverite, favroite, favoirte, favorute, favirite, favortie, favorte, fvorite, favorote
+favorites: favorits, favrites, favorates, favroites, favoirtes, favortes, favourits, faverites
+favourite: favourit, favorite, favuorite
+best: bset, bst, bests, beest, besy
+worst: wrost, worse, wost, worts, worset, wurst
+loved: lovd, luved, lvoed, looved, loevd, lived, loves
+liked: likd, licked, lkied, likes, lied
+like: liek, lik, lke, likr
+love: luv, lvoe, lov, live
+hated: hatd, haetd, hatted
+really: realy, rly, relly, reallly, raelly
+least: lest, leest, leats, last, lesat
+most: msot, mots
+more: mroe, mor, moar, moer
+less: les, lses, lesss
+than: then, thn, tahn
+higher: highr, hihger, heigher, hgiher, highier
+lower: lowr, lwoer, loewr, lowwer
+above: abov, abvoe, aboev, abve, aboce
+below: bellow, belo, beloww, blow, belwo
+under: undr, udner, uner, undder
+over: ovr, voer, ovre, ober
+minimum: minumum, minimun, minium, minmum, mininum
+maximum: maximun, maxium, maxmum, maxiumum
+better: beter, bettr, bettter
+before: befor, b4, bfore, beofre, befroe, berfore, beforre, bevore
+after: aftr, afer, atfer, aftre, affter
+since: sence, sinse, sinc, snice, scince, cince
+until: untill, untl, unitl, intil
+through: thru, throught, trough, throgh, though
+between: betwen, beetween, bewteen, btwn, inbetween, betwene, beteen, bettween, in between
+earlier: earler, ealier, earlyer, erlier
+later: latter, lter, laeter
+newer: newr, nwer, newwer
+last: lst, lsat, lats, lasst, past
+this: thsi, ths, tihs
+year: yr, yaer, yeer, yera, eyar, tear
+month: mnth, monht, mounth
+summer: sumer, summr, sumemr
+winter: wintr, witner, winer
+january: januray, janurary, janaury, januery
+february: febuary, feburary, februrary, febrary
+march: marhc, mrach, marc
+april: aprl, arpil, apirl
+august: agust, auguest, augst
+september: setember, septmber, septemer, sepetmber
+october: ocotber, octber, octobr
+november: novemeber, novmber, novembr
+december: decmber, decemeber, decembr
+reviewed: reveiwed, reviwed, revewed, revied, reviewd, rewiewed, revieved, reviewded, revued
+review: reveiw, reivew, revew, rewiew, reviw, revie, reviwe, revue
+reviews: reveiws, reivews, revews, rewiews, reviws, revies
+unreviewed: unreveiwed, un reviewed, unreviwed, unrevewed, unreviewd, unrevied, unrviewed, unriviewed, not-reviewed
+undated: undatd, un dated, unadted, undate, undatted, undared
+date: dat, dtae, daet, dates, datte
+dates: dats, daets, datse
+without: witout, wihtout, withot, with out, w/out, wthout, whitout, withought, without any
+with: wiht, wth, whit, wit, w/, wih
+not: nto, nott, ont, no
+except: exept, excpet, accept, expect, excep, execpt, exepct, exsept
+excluding: exluding, excludng, excuding, excluing, exculding
+didn't: didint, dident, ddint, din't, didnot, didn, did't
+haven't: havent, havn't, havnt, haven, haent
+or: ro, oe
+books: boks, bookz, bookes, boosk, bokos, booka, bks, booms
+book: bok, boook, boko, bokk, bk
+show: shwo, sho, shoe, sow, hsow
+read: raed, rea, red, erad, readed
+which: wich, whcih, witch, whihc, whch
+what: waht, wat, wht, whta, wut
+when: wehn, wen, whn, whne
+from: form, fom, frm, fron, frmo
+about: abt, abuot, baout, abotu, abou
+author: auther, athor, autor, writter
+written: writen, writtn, wrtten
+finished: finshed, finsihed, finnished
+gave: gav, gvae, gives
+have: hav, hvae, ahve, haev
+your: ur, yuor, youre, you're, yor
+you: u, yuo, yu, ya, yoou
+think: thnk, thikn, thik
