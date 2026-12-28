@@ -19,9 +19,9 @@ type LessonGalleryEntry = {
 const lessonImageWidths = [320, 480, 660, 990];
 const lessonImageSizes = "(min-width: 640px) 33vw, 50vw";
 
-// 260vw below sm because the hero is zoomed to 260%; full-bleed until lg caps it at max-w-5xl.
+// Below sm the tall hero crops the painting's sides, so it draws far wider than the screen.
 const heroWidths = [800, 1200, 1600, 2048];
-const heroSizes = "(min-width: 1024px) 1024px, (min-width: 640px) 100vw, 260vw";
+const heroSizes = "(min-width: 1024px) 1024px, (min-width: 640px) 100vw, 950px";
 
 // quality 70: the left 55% sits under a dark gradient and the source is already lossy
 // webp. Saves ~40% of the LCP bytes.
@@ -89,9 +89,9 @@ const lessonGallery: LessonGalleryEntry[] = await Promise.all(
          gutter via .site-inset; at lg the page is capped and centered. -->
     <main id="main" class="site-gap lg:page-top mx-auto w-full lg:max-w-5xl">
         <!-- An <img> rather than a background so the preload scanner finds the LCP element
-             without waiting on the stylesheet. left -120% recreates the original framing
-             within the 260% zoom; no decoding="async", which would delay LCP by letting a
-             frame paint without the hero. -->
+             without waiting on the stylesheet. No decoding="async", which would delay LCP by
+             letting a frame paint without the hero. The phone position keeps the raised hand
+             in frame. -->
         <section
             class="relative mb-8 h-auto w-full overflow-hidden p-4 text-secondary lg:rounded-xs">
             <img
@@ -100,7 +100,7 @@ const lessonGallery: LessonGalleryEntry[] = await Promise.all(
                 sizes={heroSizes}
                 alt=""
                 fetchpriority="high"
-                class="absolute left-[-120%] top-0 h-auto w-[260%] max-w-none sm:left-0 sm:h-full sm:w-full sm:object-cover sm:object-center"
+                class="absolute inset-0 h-full w-full object-cover object-[82%_50%] sm:object-center"
             />
 
             <div class="pointer-events-none absolute inset-0 bg-linear-to-r from-black via-black/30 via-75% to-transparent sm:via-55%">
@@ -111,7 +111,7 @@ const lessonGallery: LessonGalleryEntry[] = await Promise.all(
 
             <div class="relative mb-8">
                 <!-- Smaller below sm so "Structure." still fits inside the gutter. -->
-                <h1 class="font-playfair text-[2.75rem] font-semibold tracking-display sm:text-7xl">
+                <h1 class="font-playfair text-[min(2.75rem,12vw)] leading-[1.05] font-semibold tracking-display sm:text-7xl sm:leading-none">
                     Practice Boldly.<br />Get Structure.
                 </h1>
             </div>
