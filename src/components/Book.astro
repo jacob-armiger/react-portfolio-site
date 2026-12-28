@@ -8,47 +8,183 @@ interface Props {
 const { book } = Astro.props;
 
 const rating = book.data["My Rating"];
+const review = book.data["My Review"];
+// Well past the clamp at every width, so the toggle always has something to reveal.
+const isLong = review.length > 380;
 
-// e.g. "JUNE 14, 2025", matching Dateline's format. The "YYYY/MM/DD" string is
-// split manually: Date parsing would use local time and can drift a day.
+// e.g. "JUNE 2025". The "YYYY/MM/DD" string is split manually: Date parsing would
+// use local time and can drift into the previous month.
 const dateRead = book.data["Date Read"];
 const dateLabel = dateRead
     ? (() => {
-          const [y, m, d] = dateRead.split("/").map(Number);
-          return new Date(Date.UTC(y, m - 1, d))
+          const [y, m] = dateRead.split("/").map(Number);
+          return new Date(Date.UTC(y, m - 1))
               .toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "long",
-                  day: "numeric",
                   timeZone: "UTC",
               })
               .toUpperCase();
       })()
     : null;
 ---
-<!-- TODO: possibly add "Read more" text to expand reviews. Scrolling causes too many problems -->
-<div id={`book-${book.data.id}`} class="mb-12 scroll-mt-20 cursor-default text-lg lg:scroll-mt-8">
-    <div class="pb-2">
-        <div>
-            <h2 class="font-serif text-2xl font-bold leading-[1.15]">
-                {book.data.Title}
-            </h2>
-            <p class={!book.data["My Review"] ? "" : "pb-2"}>by {book.data.Author}</p>
-            <p class="whitespace-pre-line">{book.data["My Review"]}</p>
-        </div>
+<div
+    id={`book-${book.data.id}`}
+    class:list={[
+        "book scroll-mt-20 cursor-default text-lg lg:scroll-mt-8",
+        review ? "mb-12" : "book--brief mb-8 sm:flex sm:items-baseline sm:gap-6",
+    ]}>
+    <div class={review ? "pb-2" : "min-w-0 grow"}>
+        <h2 id={`book-${book.data.id}-title`} class="font-serif text-2xl font-bold leading-[1.15]">
+            {book.data.Title}
+        </h2>
+        <p class:list={[review && "pb-2"]}>by {book.data.Author}</p>
+        {review && (
+            <p
+                id={`book-${book.data.id}-review`}
+                class:list={["whitespace-pre-line", isLong && "review--long review--collapsed"]}>{review}</p>
+        )}
     </div>
 
-    <div
-        class="bottom-0 flex border-t border-rule pt-2 font-sans meta-label">
     {
-        dateLabel ? (
-            <>
-                <p class="grow">Read {dateLabel}</p>
-                {rating && <p class="pr-2 text-right">{rating}/5</p>}
-            </>
-        ) : (
-                <p class="h-6 grow pl-2" />
+        (dateLabel || rating) && (
+            <div
+                class:list={[
+                    "font-sans meta-label",
+                    isLong ? "grid grid-cols-[1fr_auto_auto] items-baseline gap-x-3 min-[360px]:gap-x-5 sm:grid-cols-[1fr_auto_1fr]" : "flex",
+                    review ? "border-t border-rule pt-2" : "shrink-0 max-sm:mt-1",
+                ]}>
+                {dateLabel && <p class="whitespace-nowrap">Read {dateLabel}</p>}
+                {isLong && (
+                    <button
+                        type="button"
+                        data-review-toggle
+                        aria-expanded="false"
+                        aria-controls={`book-${book.data.id}-review`}
+                        aria-describedby={`book-${book.data.id}-title`}
+                        class="review-toggle relative col-start-2 inline-flex items-baseline gap-1.5 whitespace-nowrap rounded-xs text-xs font-medium tracking-normal normal-case after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+                        <span data-toggle-label>Read more</span>
+                        <svg
+                            aria-hidden="true"
+                            viewBox="0 0 12 8"
+                            width="9"
+                            height="6"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="review-toggle__arrow h-1.5 w-2.25 shrink-0 max-[359px]:hidden">
+                            <path d="M1 1.5 6 6.5 11 1.5"></path>
+                        </svg>
+                    </button>
+                )}
+                {rating && (
+                    <p class:list={["col-start-3 ml-auto pr-2 text-right", !review && "sm:w-14"]}>
+                        <button
+                            type="button"
+                            data-rating={rating}
+                            aria-describedby="rating-scale"
+                            class="relative rounded-xs after:absolute after:-inset-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+                            {rating}/5
+                        </button>
+                    </p>
+                )}
+            </div>
         )
     }
-    </div>
 </div>
+
+<style>
+    /* Tops up the shorter gap between brief entries to match the one after a review. */
+    .book--brief + .book:not(.book--brief) {
+        margin-top: 1rem;
+    }
+
+    @media (scripting: enabled) {
+        .review--collapsed {
+            max-height: 4lh;
+            overflow: clip;
+            mask-image: linear-gradient(to bottom, #000 calc(100% - 2.25em), transparent);
+        }
+    }
+
+    /* The text is clickable too, so hovering it lights up the control it triggers. */
+    .book:has(.review--long:hover) .review-toggle {
+        color: var(--color-ink);
+    }
+
+    .review-toggle__arrow {
+        translate: 0 -0.05em;
+        transition: rotate 0.15s;
+    }
+
+    [aria-expanded="true"] > .review-toggle__arrow {
+        rotate: 180deg;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .review-toggle__arrow {
+            transition: none;
+        }
+    }
+
+    @media (scripting: none) {
+        .review-toggle {
+            display: none;
+        }
+    }
+</style>
+
+<script>
+    const DOUBLE_CLICK_MS = 300;
+
+    const reviewOf = (toggle: HTMLElement) => document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+
+    const isExpanded = (toggle: HTMLElement) => toggle.getAttribute("aria-expanded") === "true";
+
+    const setExpanded = (toggle: HTMLElement, expanded: boolean) => {
+        reviewOf(toggle)?.classList.toggle("review--collapsed", !expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
+        const label = toggle.querySelector("[data-toggle-label]");
+        if (label) label.textContent = expanded ? "Show less" : "Read more";
+    };
+
+    const flip = (toggle: HTMLElement) => {
+        const expanded = !isExpanded(toggle);
+        setExpanded(toggle, expanded);
+
+        // Closing a review from its end would otherwise strand the reader several books down.
+        const book = toggle.closest(".book");
+        if (expanded || !book) return;
+        const offset = parseFloat(getComputedStyle(book).scrollMarginTop);
+        if (book.getBoundingClientRect().top < offset) book.scrollIntoView();
+    };
+
+    const hasSelection = () => getSelection()?.isCollapsed === false;
+
+    document.querySelectorAll<HTMLElement>("[data-review-toggle]").forEach((toggle) => {
+        toggle.addEventListener("click", () => flip(toggle));
+
+        // Clicks that make or clear a text selection shouldn't also flip the review.
+        let selecting = false;
+        let closing: ReturnType<typeof setTimeout> | undefined;
+        const review = reviewOf(toggle);
+        review?.addEventListener("pointerdown", () => (selecting = hasSelection()));
+        review?.addEventListener("click", (e) => {
+            clearTimeout(closing);
+            if (e.detail > 1 || selecting || hasSelection()) return;
+            if (!isExpanded(toggle)) return flip(toggle);
+            // Wait out a possible double-click, which selects a word instead of closing.
+            closing = setTimeout(() => isExpanded(toggle) && flip(toggle), DOUBLE_CLICK_MS);
+        });
+    });
+
+    // The RSS feed links to single books, so arriving at one opens its review.
+    const openLinkedReview = () => {
+        const toggle = document.getElementById(location.hash.slice(1))?.querySelector<HTMLElement>("[data-review-toggle]");
+        if (toggle) setExpanded(toggle, true);
+    };
+    openLinkedReview();
+    addEventListener("hashchange", openLinkedReview);
+</script>

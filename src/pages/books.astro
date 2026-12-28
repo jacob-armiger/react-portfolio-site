@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getCollection } from "astro:content";
 import Book from "../components/Book.astro";
+import RatingScale from "../components/RatingScale.astro";
 import Layout from "../layouts/Layout.astro";
 
 const collection = await getCollection("books");
@@ -25,5 +26,6 @@ const readings: CollectionEntry<"books">[] = collection.sort(
                 })
             }
         </div>
+        <RatingScale />
     </main>
 </Layout>
