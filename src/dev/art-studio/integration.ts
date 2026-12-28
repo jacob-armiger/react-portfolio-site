@@ -2,6 +2,7 @@
  * Adds /studio and its endpoints to `astro dev` only; `astro build` never sees
  * them, so the deployed site has no page or function that writes files.
  */
+import { type EventEmitter, once } from "node:events";
 import fs from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
@@ -36,6 +37,7 @@ interface DevServer {
     middlewares: {
         use(path: string, handler: (req: IncomingMessage, res: ServerResponse) => void): void;
     };
+    watcher: EventEmitter;
 }
 
 interface TrashItem {
@@ -74,7 +76,7 @@ function studioApi(root: string) {
         name: "art-studio-api",
         configureServer(server: DevServer) {
             server.middlewares.use("/__studio", (req, res) => {
-                handle(new Studio(root), req, res).catch((error: Error) => {
+                handle(new Studio(root, server.watcher), req, res).catch((error: Error) => {
                     const known = error instanceof BadRequest || error instanceof SyntaxError;
                     send(res, known ? 400 : 500, { error: error.message });
                 });
@@ -260,13 +262,23 @@ function isLosslessWebp(bytes: Buffer) {
 }
 
 class Studio {
-    constructor(private root: string) {}
+    constructor(
+        private root: string,
+        private watcher: EventEmitter,
+    ) {}
 
     private asset = (key: string) => path.join(this.root, "src/assets", key);
     /** src/assets/prep/<medium>/<file name without extension>/ */
     private prepDir = (key: string) =>
         path.join(this.root, "src/assets/prep", key.replace(/\.[^.]+$/, ""));
     private trashFile = (name: string) => path.join(this.root, TRASH_DIR, name);
+
+    /**
+     * Resolves once Vite notices a file is gone, about 0.1s later. Writing art.json reloads
+     * the page, which would still show the file if that came first. Call before moving it.
+     */
+    private removalNoticed = () =>
+        once(this.watcher, "unlink", { signal: AbortSignal.timeout(1000) }).catch(() => {});
 
     private async isPiece(key: unknown): Promise<boolean> {
         if (typeof key !== "string") return false;
@@ -407,6 +419,7 @@ class Studio {
         const items = await this.readTrash();
         const id = `${Date.now()}-${key.replace("/", "-")}`;
         await fs.mkdir(path.join(this.root, TRASH_DIR), { recursive: true });
+        const noticed = this.removalNoticed();
         await fs.rename(this.asset(key), this.trashFile(id));
         await fs.rename(this.prepDir(key), this.trashFile(`${id}.prep`)).catch(ignoreMissing);
         await this.writeTrash([
@@ -419,6 +432,7 @@ class Studio {
             },
             ...items,
         ]);
+        await noticed;
         // write() drops the entry and the Selected Work spot now that the file is gone.
         await this.write(data);
         return { id };
@@ -490,10 +504,12 @@ class Studio {
         const source = path.join(this.prepDir(key), file);
         if (!(await exists(source))) throw new BadRequest(`${file} isn't in ${key}'s prep work.`);
         await fs.mkdir(path.join(this.root, TRASH_DIR), { recursive: true });
+        const noticed = this.removalNoticed();
         await fs.rename(
             source,
             this.trashFile(`${Date.now()}-prep-${key.replace("/", "-")}-${file}`),
         );
+        await noticed;
         // write() drops the entry's reference now that the file is gone.
         await this.write(await this.read());
         return { ok: true };

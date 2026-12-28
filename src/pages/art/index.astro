@@ -25,7 +25,7 @@ const entries: ArtGridEntry[] = await Promise.all(
             ...artGridData(piece),
             prep,
             src: optimized.src,
-            srcSet: `${optimized.src} 560w, ${large.src} 1120w`,
+            mediumSrc: large.src,
             width: (optimized.attributes.width as number) ?? img.width,
             height: (optimized.attributes.height as number) ?? img.height,
             originalSrc: originalUrl(img),

@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type PointerEvent as ReactPointerEvent,
+    type ReactNode,
+} from "react";
 import { isProjectSubject, withTitle } from "../../config/art";
 import {
     button,
@@ -128,6 +135,12 @@ function storeDraft(draft: Draft, saved: Draft) {
     localStorage.setItem(DRAFT_KEY, JSON.stringify(stored));
 }
 
+async function fetchTrash(): Promise<TrashItem[]> {
+    const res = await fetch("/__studio/trash");
+    if (!res.ok) throw new Error("Couldn't load Recently deleted.");
+    return res.json();
+}
+
 /** Saved state with any stored edits laid over it. */
 function restoreDraft(saved: Draft): Draft {
     try {
@@ -233,6 +246,8 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
     const [filters, setFilters] = useState(() => filtersFromUrl(media, subjects));
     const [preview, setPreview] = useState<StudioPiece | null>(null);
     const [highlight, setHighlight] = useState<string | null>(null);
+    /** Files picked in the uploader but not sent yet; a reload would lose them. */
+    const [waiting, setWaiting] = useState(0);
 
     const editedKeys = new Set(
         pieces.filter((p) => !same(draft.pieces[p.key], saved.pieces[p.key])).map((p) => p.key),
@@ -263,8 +278,15 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
     };
     const fail = (error: unknown) => setStatus({ error: (error as Error).message });
 
+    /** Every change ends in a reload, so it has to wait until picked files are sent or cleared. */
+    const blockedByUploads = () => {
+        if (waiting === 0) return false;
+        fail(new Error(`Upload or clear the ${plural(waiting, "waiting file")} first.`));
+        return true;
+    };
+
     const save = async () => {
-        if (!dirty || status.saving) return;
+        if (!dirty || status.saving || blockedByUploads()) return;
         setStatus({ saving: true });
         const changed = Object.fromEntries(
             [...editedKeys].map((key) => [
@@ -306,56 +328,82 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
         setRestored(false);
     };
 
-    const deletePiece = async (piece: StudioPiece) => {
+    /** Asks the question if there is one, makes the change and reloads, or shows why it failed. */
+    const change = async (flash: Flash, request: () => Promise<unknown>, question?: string) => {
+        if (blockedByUploads() || (question && !confirm(question))) return;
+        await changeThenReload(flash, request).catch(fail);
+    };
+
+    const deletePiece = (piece: StudioPiece) => {
         const name = fileName(piece.key);
-        if (
-            !confirm(`Delete ${name}? You can undo it, or restore it later from Recently deleted.`)
-        ) {
-            return;
+        return change(
+            { text: `Deleted ${name}.`, undoKey: piece.key },
+            () => postJson("/__studio/delete", { key: piece.key }),
+            `Delete ${name}? You can undo it, or restore it later from Recently deleted.`,
+        );
+    };
+
+    /**
+     * Runs a change that adds a piece with the filters cleared, so they can't hide it.
+     * Cleared first because the dev server's reload often comes before the reply.
+     */
+    const withFiltersCleared = async (addPiece: () => Promise<void>) => {
+        const before = filters;
+        setFilters(NO_FILTERS);
+        try {
+            await addPiece();
+        } catch (error) {
+            setFilters(before);
+            throw error;
         }
-        await changeThenReload({ text: `Deleted ${name}.`, undoKey: piece.key }, () =>
-            postJson("/__studio/delete", { key: piece.key }),
+    };
+
+    const restore = async (item: Pick<TrashItem, "id" | "key">) => {
+        if (blockedByUploads()) return;
+        await withFiltersCleared(() =>
+            changeThenReload(
+                { text: `Restored ${fileName(item.key)}.`, newKeys: [item.key] },
+                () => postJson("/__studio/restore", { id: item.id }),
+            ),
         ).catch(fail);
     };
 
-    const restore = (item: Pick<TrashItem, "id" | "key">) =>
-        changeThenReload({ text: `Restored ${fileName(item.key)}.`, newKeys: [item.key] }, () =>
-            postJson("/__studio/restore", { id: item.id }),
-        ).catch(fail);
-
     const undoDelete = async (key: string) => {
-        const items: TrashItem[] = await fetch("/__studio/trash").then((res) => res.json());
-        const item = items.find((i) => i.key === key);
-        if (item) await restore(item);
-        else fail(new Error(`${fileName(key)} is no longer in Recently deleted.`));
+        try {
+            const item = (await fetchTrash()).find((i) => i.key === key);
+            if (!item) throw new Error(`${fileName(key)} is no longer in Recently deleted.`);
+            await restore(item);
+        } catch (error) {
+            fail(new Error(`Couldn't undo: ${(error as Error).message}`));
+        }
     };
 
     const addPrep = (piece: StudioPiece, files: File[]) => {
         const form = new FormData();
         form.append("key", piece.key);
         files.forEach((file) => form.append("files", file));
-        return changeThenReload(
+        return change(
             { text: `Added ${plural(files.length, "prep image")} to ${fileName(piece.key)}.` },
             () => post("/__studio/prep", { body: form }),
-        ).catch(fail);
+        );
     };
 
-    const removePrep = (piece: StudioPiece, file: string) => {
-        if (!confirm(`Remove this prep image from ${fileName(piece.key)}?`)) return;
-        return changeThenReload({ text: `Removed a prep image from ${fileName(piece.key)}.` }, () =>
-            postJson("/__studio/prep-remove", { key: piece.key, file }),
-        ).catch(fail);
-    };
+    const removePrep = (piece: StudioPiece, file: string) =>
+        change(
+            { text: `Removed a prep image from ${fileName(piece.key)}.` },
+            () => postJson("/__studio/prep-remove", { key: piece.key, file }),
+            `Remove this prep image from ${fileName(piece.key)}?`,
+        );
 
     const cleanUp = () =>
-        changeThenReload({ text: "Cleaned up art.json." }, () =>
-            postJson("/__studio/save", { pieces: {} }),
-        ).catch(fail);
+        change({ text: "Cleaned up art.json." }, () => postJson("/__studio/save", { pieces: {} }));
 
     const upload = (send: () => Promise<{ keys: string[] }>, count: number) =>
-        changeThenReload(
-            { text: `Added ${plural(count, "piece")}.`, knownKeys: pieces.map((p) => p.key) },
-            send,
+        withFiltersCleared(() =>
+            changeThenReload(
+                { text: `Added ${plural(count, "piece")}.`, knownKeys: pieces.map((p) => p.key) },
+                send,
+            ),
         );
 
     const toggleSelected = (key: string) =>
@@ -520,7 +568,16 @@ export default function StudioApp({ pieces, selected, media, subjects, problems 
                 </Notice>
             )}
 
-            <Uploader media={media} subjects={subjects} onUpload={upload} />
+            <Uploader
+                media={media}
+                subjects={subjects}
+                onUpload={upload}
+                onQueueChange={(count) => {
+                    setWaiting(count);
+                    // Clears "upload or clear the files first" once they are.
+                    if (count === 0) setStatus((s) => (s.error ? {} : s));
+                }}
+            />
 
             <section className="flex flex-col gap-3">
                 <h2 className="font-semibold">
@@ -1009,6 +1066,119 @@ function Preview({
     );
 }
 
+/** How far the pointer moves before a press becomes a drag instead of a click. */
+const DRAG_THRESHOLD = 5;
+/** How far above or below the strip a drop still counts. */
+const DROP_REACH = 80;
+/** Dragging this close to either end scrolls the strip. */
+const SCROLL_ZONE = 70;
+const MAX_SCROLL_STEP = 16;
+
+/**
+ * Reorders a horizontal list by dragging. Uses pointer events because native drag and
+ * drop only lands on an exact target and varies by browser (Firefox won't start one from
+ * inside a button). Touch still scrolls the strip; the arrow buttons reorder there.
+ */
+function useStripDrag(onMove: (from: number, to: number) => void) {
+    const listRef = useRef<HTMLOListElement>(null);
+    const [dragFrom, setDragFrom] = useState<number | null>(null);
+    /** Where a drop would land: before the item at this index, or after the last. */
+    const [gap, setGap] = useState<number | null>(null);
+    const justDragged = useRef(false);
+    const stopRef = useRef<(() => void) | null>(null);
+    useEffect(() => () => stopRef.current?.(), []);
+
+    const startDrag = (e: ReactPointerEvent, from: number) => {
+        if (e.button !== 0 || e.pointerType === "touch") return;
+        stopRef.current?.();
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let x = startX;
+        let y = startY;
+        let frame = 0;
+        let dragging = false;
+
+        /** The nearest gap, or null when a drop would change nothing. */
+        const findGap = () => {
+            const list = listRef.current;
+            if (!list) return null;
+            const box = list.getBoundingClientRect();
+            if (y < box.top - DROP_REACH || y > box.bottom + DROP_REACH) return null;
+            const nearest = Array.from(list.children).filter((item) => {
+                const { left, width } = item.getBoundingClientRect();
+                return left + width / 2 < x;
+            }).length;
+            return nearest === from || nearest === from + 1 ? null : nearest;
+        };
+        const tick = () => {
+            const list = listRef.current;
+            if (list) {
+                const { left, right } = list.getBoundingClientRect();
+                const into = Math.max(left + SCROLL_ZONE - x, x - (right - SCROLL_ZONE), 0);
+                const step = Math.min(into / SCROLL_ZONE, 1) * MAX_SCROLL_STEP;
+                if (step > 0) list.scrollLeft += x < (left + right) / 2 ? -step : step;
+            }
+            setGap(findGap());
+            frame = requestAnimationFrame(tick);
+        };
+
+        const move = (e: PointerEvent) => {
+            x = e.clientX;
+            y = e.clientY;
+            if (dragging || Math.hypot(x - startX, y - startY) < DRAG_THRESHOLD) return;
+            dragging = true;
+            setDragFrom(from);
+            tick();
+        };
+        const stop = () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", drop);
+            window.removeEventListener("pointercancel", stop);
+            window.removeEventListener("blur", stop);
+            window.removeEventListener("keydown", cancel);
+            stopRef.current = null;
+            setDragFrom(null);
+            setGap(null);
+        };
+        const drop = (e: PointerEvent) => {
+            x = e.clientX;
+            y = e.clientY;
+            const to = dragging ? findGap() : null;
+            if (dragging) {
+                // The release also clicks when it lands on the piece it started from.
+                justDragged.current = true;
+                setTimeout(() => (justDragged.current = false));
+            }
+            stop();
+            // Taking the piece out shifts everything after it back by one.
+            if (to !== null) onMove(from, to > from ? to - 1 : to);
+        };
+        const cancel = (e: KeyboardEvent) => {
+            if (e.key === "Escape") stop();
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", drop);
+        window.addEventListener("pointercancel", stop);
+        window.addEventListener("blur", stop);
+        window.addEventListener("keydown", cancel);
+        stopRef.current = stop;
+    };
+
+    const swallowClick = (e: { stopPropagation: () => void }) => {
+        if (justDragged.current) e.stopPropagation();
+    };
+
+    return { listRef, dragFrom, gap, startDrag, swallowClick };
+}
+
+const DropLine = ({ side }: { side: string }) => (
+    <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-y-0 w-1 rounded-full bg-sky-500 ${side}`}
+    />
+);
+
 function SelectedStrip({
     keys,
     thumbs,
@@ -1024,7 +1194,7 @@ function SelectedStrip({
     onRemove: (key: string) => void;
     onOpen: (key: string) => void;
 }) {
-    const dragFrom = useRef<number | null>(null);
+    const { listRef, dragFrom, gap, startDrag, swallowClick } = useStripDrag(onMove);
     if (keys.length === 0) {
         return (
             <p className="text-sm text-neutral-500">
@@ -1034,30 +1204,21 @@ function SelectedStrip({
     }
     return (
         <ol
-            className={`flex gap-3 overflow-x-auto rounded-lg bg-white p-3 ${changed ? "ring-2 ring-amber-500" : "ring-1 ring-black/5"}`}>
+            ref={listRef}
+            onClickCapture={swallowClick}
+            className={`flex gap-3 overflow-x-auto rounded-lg bg-white p-3 select-none ${dragFrom === null ? "" : "cursor-grabbing"} ${changed ? "ring-2 ring-amber-500" : "ring-1 ring-black/5"}`}>
             {keys.map((key, i) => (
                 <li
                     key={key}
-                    draggable
-                    onDragStart={(e) => {
-                        dragFrom.current = i;
-                        e.dataTransfer.effectAllowed = "move";
-                    }}
-                    onDragOver={(e) => {
-                        if (dragFrom.current !== null) e.preventDefault();
-                    }}
-                    onDrop={(e) => {
-                        if (dragFrom.current === null) return;
-                        e.preventDefault();
-                        onMove(dragFrom.current, i);
-                        dragFrom.current = null;
-                    }}
-                    onDragEnd={() => (dragFrom.current = null)}
-                    className="flex shrink-0 cursor-grab flex-col gap-1 active:cursor-grabbing">
+                    onPointerDown={(e) => startDrag(e, i)}
+                    className={`relative flex shrink-0 flex-col gap-1 ${dragFrom === null ? "cursor-grab" : ""} ${dragFrom === i ? "opacity-40" : ""}`}>
+                    {gap === i && <DropLine side="-left-2" />}
+                    {gap === keys.length && i === keys.length - 1 && <DropLine side="-right-2" />}
                     <button
                         type="button"
                         onClick={() => onOpen(key)}
-                        aria-label={`Find ${fileName(key)} below`}>
+                        aria-label={`Find ${fileName(key)} below`}
+                        className="cursor-[inherit]">
                         <img
                             src={thumbs[key]}
                             alt=""
@@ -1100,8 +1261,7 @@ function SelectedStrip({
 function RecentlyDeleted({ onRestore }: { onRestore: (item: TrashItem) => void }) {
     const [items, setItems] = useState<TrashItem[]>([]);
     useEffect(() => {
-        fetch("/__studio/trash")
-            .then((res) => res.json())
+        fetchTrash()
             .then(setItems)
             .catch(() => setItems([]));
     }, []);

@@ -35,11 +35,14 @@ export default function Uploader({
     media,
     subjects,
     onUpload,
+    onQueueChange,
 }: {
     media: Option[];
     subjects: Option[];
     /** Sends the upload, then reloads; rejects if the server refuses it. */
     onUpload: (send: () => Promise<{ keys: string[] }>, count: number) => Promise<void>;
+    /** Called with how many picked files are waiting to be sent. */
+    onQueueChange: (count: number) => void;
 }) {
     const [queue, setQueue] = useState<QueuedUpload[]>([]);
     const [busy, setBusy] = useState(false);
@@ -49,7 +52,21 @@ export default function Uploader({
     const nextId = useRef(0);
     const sectionRef = useRef<HTMLElement>(null);
 
+    const queueChangeRef = useRef(onQueueChange);
+    queueChangeRef.current = onQueueChange;
+    useEffect(() => queueChangeRef.current(queue.length), [queue.length]);
+
+    // Picked files live only in this page. An upload ends in a reload of its own, so no warning then.
+    useEffect(() => {
+        if (queue.length === 0 || busy) return;
+        const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [queue.length, busy]);
+
     const add = async (files: FileList | null) => {
+        // The reload after an upload would lose anything added during it.
+        if (busy) return;
         const medium = localStorage.getItem(MEDIUM_KEY) ?? "";
         const all = Array.from(files ?? []);
         setSkipped(all.filter((file) => !UPLOADABLE.test(file.name)).map((file) => file.name));
@@ -174,6 +191,7 @@ export default function Uploader({
                 <input
                     type="file"
                     multiple
+                    disabled={busy}
                     accept="image/png,image/jpeg,image/webp,image/tiff"
                     className="sr-only"
                     onChange={(e) => {

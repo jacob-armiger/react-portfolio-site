@@ -1,10 +1,17 @@
 ---
-import { getEntry, render } from "astro:content";
+import type { GetStaticPaths } from "astro";
+import { getCollection, render } from "astro:content";
 
 import Prose from "../../components/Prose.astro";
 import Layout from "../../layouts/Layout.astro";
 
-const entry: any = await getEntry("projects", "rendering-engine");
+export const getStaticPaths = (async () =>
+    (await getCollection("projects")).map((entry) => ({
+        params: { slug: entry.id },
+        props: { entry },
+    }))) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
 const { Content } = await render(entry);
 ---
 
