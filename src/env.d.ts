@@ -2,12 +2,12 @@
 
 interface Window {
     openImageZoom?: (
-        src: string,
-        options?: {
-            srcs?: string[];
+        options: {
+            srcs: string[];
             startIndex?: number;
-            previewSrc?: string;
             previewSrcs?: string[];
+            /** Sharper stand-ins shown while an original loads. */
+            mediumSrcs?: string[];
             alts?: string[];
             /** Per image; parts with a value render as buttons that close the viewer and call onCaptionSelect. */
             captions?: {

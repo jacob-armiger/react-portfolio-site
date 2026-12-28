@@ -110,8 +110,7 @@ const figureWidth = (w?: number, h?: number) =>
                             alt={image.alt}
                             width={image.thumbWidth}
                             height={image.thumbHeight}
-                            loading={index === 0 ? "eager" : "lazy"}
-                            fetchpriority={index === 0 ? "high" : "auto"}
+                            loading="lazy"
                             decoding="async"
                             class="image-carousel-thumb-image m-0! block"
                             style={
@@ -154,28 +153,12 @@ const figureWidth = (w?: number, h?: number) =>
                     return previewImg?.currentSrc || previewImg?.src || "";
                 });
 
-                const prewarm = (index) => {
-                    const src = srcs[index];
-                    if (!src) return;
-                    if (typeof window.preloadImageZoomSrc === "function") {
-                        window.preloadImageZoomSrc(src);
-                        return;
-                    }
-                    const prefetchImg = new Image();
-                    prefetchImg.decoding = "async";
-                    prefetchImg.src = src;
-                };
-
                 thumbs.forEach((thumb, i) => {
-                    thumb.addEventListener("mouseenter", () => prewarm(i));
-                    thumb.addEventListener("touchstart", () => prewarm(i), { passive: true });
-
                     thumb.addEventListener("click", () => {
                         if (typeof window.openImageZoom === "function") {
-                            window.openImageZoom(srcs[i], {
+                            window.openImageZoom({
                                 srcs,
                                 startIndex: i,
-                                previewSrc: previewSrcs[i],
                                 previewSrcs,
                                 alts,
                             });

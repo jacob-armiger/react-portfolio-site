@@ -272,8 +272,19 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
         const message = form.querySelector("#message");
         const lessonsOnly = form.querySelector("[data-lessons-only]");
 
+        const subjectOptions = listbox ? Array.from(listbox.querySelectorAll("[role=option]")) : [];
+
+        // Everything shown about the subject follows the select, which is what gets sent.
         const applySubject = () => {
             const option = select.selectedOptions[0];
+            if (triggerLabel) {
+                triggerLabel.textContent = option.value || "Choose a subject";
+                triggerLabel.classList.toggle("text-base", !option.value);
+                triggerLabel.classList.toggle("text-ink-muted", !option.value);
+            }
+            subjectOptions.forEach((o) =>
+                o.setAttribute("aria-selected", String(o.dataset.value === option.value)),
+            );
             if (message) message.placeholder = option.dataset.placeholder;
             if (!lessonsOnly) return;
             const isLessons = option.value === LESSONS_SUBJECT;
@@ -289,10 +300,12 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
         if (select) {
             select.addEventListener("change", applySubject);
             applySubject();
+            // Going Back or reloading refills the select after this script has run.
+            window.addEventListener("pageshow", applySubject);
         }
 
         if (select && trigger && listbox && triggerLabel) {
-            const options = Array.from(listbox.querySelectorAll("[role=option]"));
+            const options = subjectOptions;
 
             const setOpen = (open) => {
                 listbox.hidden = !open;
@@ -303,9 +316,6 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
             const choose = (option) => {
                 select.value = option.dataset.value;
                 select.dispatchEvent(new Event("change", { bubbles: true }));
-                triggerLabel.textContent = option.dataset.value;
-                triggerLabel.classList.remove("text-base", "text-ink-muted");
-                options.forEach((o) => o.setAttribute("aria-selected", String(o === option)));
                 setOpen(false);
                 trigger.focus();
             };

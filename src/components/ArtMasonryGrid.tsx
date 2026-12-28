@@ -59,6 +59,13 @@ const waitForZoomReady = (cb: () => void, attempts = 20) => {
 // Negative margin cancels the padding so the tap target grows without moving the row.
 const FILTER_TEXT = 'shrink-0 whitespace-nowrap -my-1.5 py-1.5 text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide';
 
+// --art-row in rem at each breakpoint; keep in step with the grid's classes below.
+const ROW_HEIGHTS: [string, number][] = [['(min-width: 1024px) ', 19], ['(min-width: 640px) ', 16], ['(min-width: 400px) ', 12.5], ['', 9]];
+
+/** How wide a tile shows: its share of the row height, plus the usual stretch to fill the row. */
+const tileSizes = (ratio: number) =>
+    ROW_HEIGHTS.map(([media, rem]) => `${media}min(100vw, ${(ratio * rem * 1.15).toFixed(1)}rem)`).join(', ');
+
 export default function ArtMasonryGrid({
     artEntries,
     media,
@@ -118,9 +125,10 @@ export default function ArtMasonryGrid({
 
     const openPieceAt = (list: ArtGridEntry[], index: number) => {
         setPieceParam(list[index].slug);
-        window.openImageZoom?.(list[index].originalSrc, {
+        window.openImageZoom?.({
             srcs: list.map((piece) => piece.originalSrc),
             previewSrcs: list.map((piece) => piece.src),
+            mediumSrcs: list.map((piece) => piece.mediumSrc),
             alts: list.map((piece) => piece.alt),
             captions: list.map((piece) => piece.caption),
             prep: list.map((piece) => piece.prep),
@@ -275,8 +283,8 @@ export default function ArtMasonryGrid({
                                 >
                                     <img
                                         src={img.src}
-                                        srcSet={img.srcSet}
-                                        sizes="(min-width: 640px) 40vw, 60vw"
+                                        srcSet={`${img.src} 560w, ${img.mediumSrc} 1120w`}
+                                        sizes={tileSizes(ratio)}
                                         alt={img.alt}
                                         className="zoomable block h-full w-full transition-[filter] duration-300 dark:brightness-(--thumb-dim) dark:group-hover:brightness-100 dark:group-focus-visible:brightness-100"
                                         // Roughly the first screen of the grid; the rest wait for scroll.

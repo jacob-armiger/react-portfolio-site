@@ -26,7 +26,12 @@ export async function GET(context) {
             .map((post) => ({
             title: post.data.Title,
             pubDate: readDate(post.data['Date Read']),
-            description: `Rated ${post.data['My Rating']}/5.\n` + post.data['My Review'],
+            description: [
+                post.data['My Rating'] && `Rated ${post.data['My Rating']}/5.`,
+                post.data['My Review'],
+            ]
+                .filter(Boolean)
+                .join('\n'),
             link: `/books#book-${post.data.id}`,
         })),
         xmlns: FEED_XMLNS,

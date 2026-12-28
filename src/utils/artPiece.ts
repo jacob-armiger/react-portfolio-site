@@ -166,11 +166,10 @@ export const getSelectedWork = () =>
         .filter((piece) => piece.selected !== null)
         .sort((a, b) => a.selected! - b.selected!);
 
-/** RSS items for the art; undated pieces have no place in a dated feed, so they're left out. */
+/** RSS items for the art, newest first; undated pieces have no place in a dated feed, so they're left out. */
 export function artFeedItems() {
     return getArtPieces()
         .filter((piece) => piece.date)
-        .sort((a, b) => b.key.localeCompare(a.key))
         .map((piece) => {
             const medium = ART_MEDIA[piece.medium];
             const made = parseDate(piece.date)!;
@@ -182,7 +181,8 @@ export function artFeedItems() {
                 description: `New artwork in ${medium.label}.`,
                 link: `/art?piece=${piece.slug}`,
             };
-        });
+        })
+        .sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime() || b.link.localeCompare(a.link));
 }
 
 const OTHER = "other";
@@ -254,8 +254,10 @@ export interface ArtViewerPrep {
 }
 
 export type ArtGridEntry = ReturnType<typeof artGridData> & {
+    /** 560px wide. */
     src: string;
-    srcSet: string;
+    /** 1120px wide. */
+    mediumSrc: string;
     width: number;
     height: number;
     originalSrc: string;

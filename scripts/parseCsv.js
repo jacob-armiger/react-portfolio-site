@@ -16,7 +16,9 @@ Papa.parse(file, {
         })
 
         for(const book of results.data) {
-            book["My Review"] = book["My Review"].replaceAll("<br/><br/>", "\n\n")
+            // Goodreads exports an unrated book as 0.
+            if (book["My Rating"] === "0") book["My Rating"] = ""
+            book["My Review"] = book["My Review"].replaceAll("<br/>", "\n").trim()
         }
 
         fs.writeFileSync("../src/assets/books.json", JSON.stringify(results.data, null, 4))

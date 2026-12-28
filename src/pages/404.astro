@@ -1,0 +1,21 @@
+---
+import { ACTION_CLASS, ACTION_OUTLINE, ACTION_SOLID } from "../config/actionClass";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Page Not Found" noindex>
+    <main id="main" class="site-main page-top mx-auto w-full max-w-2xl">
+        <h1 class="page-title mb-4">
+            Page Not Found
+        </h1>
+        <p class="mb-10 max-w-prose text-lg leading-relaxed text-ink-soft">
+            There&rsquo;s nothing at this address. The page may have moved, or the link may have
+            a typo in it.
+        </p>
+
+        <div class="flex flex-wrap gap-3 sm:gap-4">
+            <a href="/art" class:list={[ACTION_CLASS, ACTION_SOLID]}>See the Art</a>
+            <a href="/" class:list={[ACTION_CLASS, ACTION_OUTLINE]}>Return Home</a>
+        </div>
+    </main>
+</Layout>

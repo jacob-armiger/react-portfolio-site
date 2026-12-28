@@ -1,9 +1,10 @@
-// Lightweight image zoom: click a .zoomable image to open modal.
-// Zoom via +/− buttons; drag-to-pan with mouse, touch, or trackpad.
+// Full-screen image viewer, opened with window.openImageZoom().
+// Mouse and trackpad: click, wheel, pinch or +/− to zoom, drag to pan.
+// Touch: pinch or double tap to zoom, swipe sideways to change image, swipe down to close.
 
 const imagePreloadCache = new Set();
 
-export function preloadImageZoomSrc(src) {
+function preloadImage(src) {
   if (!src || imagePreloadCache.has(src)) return;
   imagePreloadCache.add(src);
   const preloadImg = new Image();
@@ -11,18 +12,22 @@ export function preloadImageZoomSrc(src) {
   preloadImg.src = src;
 }
 
-const createModal = ({
-  srcs = [],
+window.openImageZoom = ({
+  srcs,
   startIndex = 0,
   previewSrcs = [],
+  mediumSrcs = [],
   alts = [],
   captions = [],
   prep = [],
   onCaptionSelect,
   onIndexChange,
   onClose,
-} = {}) => {
+}) => {
   const opener = document.activeElement;
+  // Aborted on close, which removes every window and document listener at once.
+  const listeners = new AbortController();
+  const { signal } = listeners;
   const inertedSiblings = [];
 
   // Every part is position: fixed, so this wrapper only groups them for assistive tech.
@@ -35,6 +40,7 @@ const createModal = ({
   const CONTROL_RADIUS = '3px';
   const BUTTON_SIZE = 36;
   const TOOLBAR_GAP = 8;
+  const ZOOM_TRANSITION = 'transform 0.15s ease';
 
   const modal = document.createElement('div');
   modal.style.cssText = `
@@ -70,12 +76,14 @@ const createModal = ({
     modal.style.height = window.innerHeight + 'px';
   };
   setModalHeight();
-  window.addEventListener('resize', setModalHeight);
+  window.addEventListener('resize', setModalHeight, { signal });
 
   document.body.style.overflow = 'hidden';
 
   const img = document.createElement('img');
   img.decoding = 'async';
+  // Otherwise dragging it unzoomed picks it up as a file.
+  img.draggable = false;
   // The main image is what the user is looking at — make sure it's
   // prioritized over the (already-lightweight) thumbnail strip requests.
   img.fetchPriority = 'high';
@@ -84,7 +92,7 @@ const createModal = ({
     object-fit: contain;
     transform-origin: 0 0;
     user-select: none;
-    transition: transform 0.15s ease;
+    transition: ${ZOOM_TRANSITION};
   `;
 
   // The preview is a 560px-wide asset and the full image is the original, so
@@ -116,7 +124,6 @@ const createModal = ({
   };
 
   img.addEventListener('load', fitImageToBox);
-  window.addEventListener('resize', fitImageToBox);
 
   const toolbar = document.createElement('div');
   toolbar.style.cssText = `
@@ -461,7 +468,7 @@ const createModal = ({
     heading.textContent = 'Prep work';
     heading.style.cssText = 'font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;';
     const row = document.createElement('div');
-    row.style.cssText = 'display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin;';
+    row.style.cssText = 'display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; touch-action: pan-x; overscroll-behavior: contain;';
     prepPanel.append(heading, row);
 
     const stages = [
@@ -516,7 +523,12 @@ const createModal = ({
   const MIN_SCALE = 1;
   const MAX_SCALE = 8;
   const EPSILON = 0.001;
-  const SWIPE_RELEASE_CLOSE_MIN = 22;
+  // A release closes or changes image past the distance, or past the shorter one when flicked.
+  const SWIPE_CLOSE_DISTANCE = 90;
+  const SWIPE_NAV_DISTANCE = 60;
+  const SWIPE_FLICK_DISTANCE = 30;
+  const SWIPE_FLICK_SPEED = 0.3; // px per ms
+  const SWIPE_AXIS_LOCK = 8;
   const SWIPE_CLAMP_DISTANCE = 220;
   const SWIPE_TRAVEL_DISTANCE = 260;
   const SWIPE_RESET_TRANSITION = 'transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1)';
@@ -542,19 +554,18 @@ const createModal = ({
   let wheelEndTimer = null;
   let swipeResetTimer = null;
   let closeTimer = null;
-  let isClosing = false;
   let sourceLoadToken = 0;
   let pinchStartDistance = 0;
   let pinchStartScale = 1;
   let pinchAnchorLX = 0;
   let pinchAnchorLY = 0;
-  let pinchBaseLeft = 0;
-  let pinchBaseTop = 0;
   let touchMode = null;
   let touchStartX = 0;
   let touchStartY = 0;
   let touchStartTime = 0;
-  let swipeDY = 0;
+  let swipeAxis = null;
+  let swipeSamples = [];
+  let touchOnBackdrop = false;
   let lastTapTime = 0;
   let touchLastX = 0;
   let touchLastY = 0;
@@ -585,63 +596,62 @@ const createModal = ({
     applyTransform();
   };
 
-  const constrainTranslation = (currentScale, nextTx, nextTy, nextScale = currentScale) => {
-    const rect = img.getBoundingClientRect();
+  // Where the image sits with no transform. Its on-screen box can't stand in for this: it
+  // lags behind tx, ty and scale while a zoom animates, which made quick zooms drift.
+  const baseBox = () => ({
+    left: img.offsetLeft,
+    top: img.offsetTop,
+    width: img.offsetWidth,
+    height: img.offsetHeight,
+  });
+
+  const constrainTranslation = (nextTx, nextTy) => {
+    const base = baseBox();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const baseLeft = rect.left - tx;
-    const baseTop = rect.top - ty;
-    const baseWidth = rect.width / currentScale;
-    const baseHeight = rect.height / currentScale;
-    const nextWidth = baseWidth * nextScale;
-    const nextHeight = baseHeight * nextScale;
+    const nextWidth = base.width * scale;
+    const nextHeight = base.height * scale;
 
     let constrainedTx = nextTx;
     let constrainedTy = nextTy;
 
     if (nextWidth <= vw) {
-      constrainedTx = (vw - nextWidth) / 2 - baseLeft;
+      constrainedTx = (vw - nextWidth) / 2 - base.left;
     } else {
-      const minTx = vw - baseLeft - nextWidth;
-      const maxTx = -baseLeft;
+      const minTx = vw - base.left - nextWidth;
+      const maxTx = -base.left;
       constrainedTx = Math.max(minTx, Math.min(maxTx, constrainedTx));
     }
 
     if (nextHeight <= vh) {
-      constrainedTy = (vh - nextHeight) / 2 - baseTop;
+      constrainedTy = (vh - nextHeight) / 2 - base.top;
     } else {
-      const minTy = vh - baseTop - nextHeight;
-      const maxTy = -baseTop;
+      const minTy = vh - base.top - nextHeight;
+      const maxTy = -base.top;
       constrainedTy = Math.max(minTy, Math.min(maxTy, constrainedTy));
     }
 
     return { tx: constrainedTx, ty: constrainedTy };
   };
 
-  const zoomTo = (nextScale, centerX, centerY) => {
-    const rect = img.getBoundingClientRect();
-    const currentScale = scale;
-    const cx = centerX ?? (rect.left + rect.width / 2);
-    const cy = centerY ?? (rect.top + rect.height / 2);
-    const lx = (cx - rect.left) / currentScale;
-    const ly = (cy - rect.top) / currentScale;
-    const newScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
-
-    const nextTx = cx - lx * newScale - (rect.left - tx);
-    const nextTy = cy - ly * newScale - (rect.top - ty);
-
-    if (newScale === MIN_SCALE) {
-      scale = newScale;
+  /** Zooms so that the image point (lx, ly) ends up under the screen point (x, y). */
+  const zoomAround = (nextScale, lx, ly, x, y) => {
+    scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
+    if (scale === MIN_SCALE) {
       tx = 0;
       ty = 0;
     } else {
-      const constrained = constrainTranslation(currentScale, nextTx, nextTy, newScale);
-      tx = constrained.tx;
-      ty = constrained.ty;
-      scale = newScale;
+      const base = baseBox();
+      ({ tx, ty } = constrainTranslation(x - lx * scale - base.left, y - ly * scale - base.top));
     }
-
     applyTransform();
+  };
+
+  const zoomTo = (nextScale, centerX, centerY) => {
+    const base = baseBox();
+    const cx = centerX ?? base.left + tx + (base.width * scale) / 2;
+    const cy = centerY ?? base.top + ty + (base.height * scale) / 2;
+    zoomAround(nextScale, (cx - base.left - tx) / scale, (cy - base.top - ty) / scale, cx, cy);
   };
 
   const zoomBy = (factor) => zoomTo(scale * factor);
@@ -669,6 +679,15 @@ const createModal = ({
   let btnNext = null;
   let thumbStrip = null;
 
+  const centerActiveThumb = (behavior) => {
+    const thumb = thumbButtons[currentIndex];
+    if (!thumb) return;
+    thumbStrip.scrollTo({
+      left: thumb.offsetLeft - (thumbStrip.clientWidth - thumb.offsetWidth) / 2,
+      behavior,
+    });
+  };
+
   const updateNavState = () => {
     if (!hasNav) return;
 
@@ -694,52 +713,83 @@ const createModal = ({
       if (isActive) thumbBtn.setAttribute('aria-current', 'true');
       else thumbBtn.removeAttribute('aria-current');
     });
+    centerActiveThumb(prefersReducedMotion ? 'auto' : 'smooth');
   };
 
+  // Phones get the medium copies: two more full-size files on every open is a lot of
+  // mobile data, and the medium one is enough to show while the original loads.
   const warmNeighbors = (index) => {
-    preloadImageZoomSrc(srcs[index]);
-    preloadImageZoomSrc(srcs[index - 1]);
-    preloadImageZoomSrc(srcs[index + 1]);
+    [index - 1, index + 1].forEach((i) => {
+      preloadImage(isTouchUI ? mediumSrcs[i] || previewSrcs[i] : srcs[i]);
+    });
   };
 
-  const loadImage = (index, fullSrc, previewSrc, alt) => {
-    img.alt = alt;
+  // Swaps in a sharper copy of the picture on screen. A browser can paint nothing for a
+  // few frames while it decodes a large file, which reads as a flash, so the copy already
+  // showing stays behind it as the background.
+  const sharpenTo = (src) => {
+    img.style.background = `url(${JSON.stringify(img.currentSrc || img.src)}) center / 100% 100% no-repeat`;
+    img.decoding = 'async';
+    img.src = src;
+  };
 
+  const loadImage = ({ index, src, mediumSrc, previewSrc, alt }) => {
+    img.alt = alt;
+    const thisLoadToken = ++sourceLoadToken;
+    const isCurrent = () => thisLoadToken === sourceLoadToken;
+
+    img.style.background = 'none';
     if (previewSrc) {
+      // Small enough to decode in the same frame, so a new piece doesn't flash either.
+      img.decoding = 'sync';
       img.src = previewSrc;
     }
 
-    if (!fullSrc || fullSrc === previewSrc) {
+    if (src === previewSrc) {
       hideLoadingIndicator();
       warmNeighbors(index);
       return;
     }
 
-    const thisLoadToken = ++sourceLoadToken;
     showLoadingIndicator();
-    preloadImageZoomSrc(fullSrc);
+    let fullShown = false;
+
+    // A sharper stand-in than the grid's preview while the original loads.
+    if (mediumSrc && mediumSrc !== previewSrc) {
+      const mediumImg = new Image();
+      mediumImg.src = mediumSrc;
+      mediumImg.decode().then(
+        () => {
+          if (isCurrent() && !fullShown) sharpenTo(mediumSrc);
+        },
+        () => {}
+      );
+    }
 
     const fullImg = new Image();
-    fullImg.decoding = 'async';
-    fullImg.onload = () => {
-      if (thisLoadToken !== sourceLoadToken) return;
+    fullImg.src = src;
+    // decode() waits for the download too, so the swap has as little left to do as possible.
+    // Some browsers refuse to decode very large files ahead of time but still show them, so
+    // whether it loaded is what counts.
+    fullImg.decode().catch(() => {}).then(() => {
+      if (!isCurrent()) return;
       hideLoadingIndicator();
-      img.src = fullSrc;
+      if (fullImg.naturalWidth) {
+        fullShown = true;
+        sharpenTo(src);
+      }
       warmNeighbors(index);
-    };
-    fullImg.onerror = () => {
-      if (thisLoadToken === sourceLoadToken) hideLoadingIndicator();
-      warmNeighbors(index);
-    };
-    fullImg.src = fullSrc;
-
-    if (fullImg.complete) {
-      fullImg.onload?.();
-    }
+    });
   };
 
   const loadFinished = (index) =>
-    loadImage(index, srcs[index], previewSrcs[index] || srcs[index], alts[index] || `Image ${index + 1} of ${srcs.length}`);
+    loadImage({
+      index,
+      src: srcs[index],
+      mediumSrc: mediumSrcs[index],
+      previewSrc: previewSrcs[index] || srcs[index],
+      alt: alts[index] || `Image ${index + 1} of ${srcs.length}`,
+    });
 
   const setImageSourceForIndex = (index) => {
     // Re-rendering the panels removes whatever button had focus, so hand it to Close.
@@ -761,7 +811,7 @@ const createModal = ({
       loadFinished(currentIndex);
     } else {
       const item = items[currentStage - 1];
-      loadImage(currentIndex, item.src, item.previewSrc, item.alt);
+      loadImage({ index: currentIndex, src: item.src, previewSrc: item.previewSrc, alt: item.alt });
     }
     updatePrepState();
     const name = currentStage === 0 ? 'Finished' : items[currentStage - 1].label;
@@ -819,6 +869,8 @@ const createModal = ({
       overflow-y: hidden;
       z-index: 10000;
       scrollbar-width: thin;
+      touch-action: pan-x;
+      overscroll-behavior: contain;
     `;
 
     srcs.forEach((src, i) => {
@@ -864,7 +916,6 @@ const createModal = ({
 
   const startPan = (clientX, clientY) => {
     dragging = true;
-    didDrag = false;
     dragStartX = clientX;
     dragStartY = clientY;
     txAtDrag = tx;
@@ -884,18 +935,29 @@ const createModal = ({
   });
 
   const beginPinch = (touchA, touchB) => {
+    clearSwipe();
+    img.style.transition = 'none';
     const midpoint = midpointBetweenTouches(touchA, touchB);
-    const rect = img.getBoundingClientRect();
+    const base = baseBox();
     pinchStartDistance = distanceBetweenTouches(touchA, touchB);
     pinchStartScale = scale;
-    pinchAnchorLX = (midpoint.x - rect.left) / scale;
-    pinchAnchorLY = (midpoint.y - rect.top) / scale;
-    pinchBaseLeft = rect.left - tx;
-    pinchBaseTop = rect.top - ty;
+    pinchAnchorLX = (midpoint.x - base.left - tx) / scale;
+    pinchAnchorLY = (midpoint.y - base.top - ty) / scale;
+  };
+
+  /** Drops a half-made swipe at once, for when a second finger turns it into a pinch. */
+  const clearSwipe = () => {
+    if (swipeAxis === 'x') resetViewState();
+    if (swipeAxis === 'y') {
+      modal.style.transition = 'none';
+      modal.style.transform = '';
+      modal.style.opacity = '';
+      topFade.style.opacity = '0';
+    }
+    swipeAxis = null;
   };
 
   const resetSwipeVisual = () => {
-    if (!isTouchUI) return;
     if (swipeResetTimer !== null) {
       window.clearTimeout(swipeResetTimer);
       swipeResetTimer = null;
@@ -930,19 +992,11 @@ const createModal = ({
     topFade.style.opacity = '1';
 
     closeTimer = window.setTimeout(() => {
-      if (isClosing) {
-        closeTimer = null;
-        return;
-      }
-
       // Phase 2: short flick downward while invisible.
       modal.style.transition = `transform ${SWIPE_CLOSE_PHASE2_MS}ms cubic-bezier(0.2, 0.82, 0.35, 1)`;
       modal.style.transform = `translateY(${flickY}px)`;
 
-      closeTimer = window.setTimeout(() => {
-        close();
-        closeTimer = null;
-      }, SWIPE_CLOSE_PHASE2_MS);
+      closeTimer = window.setTimeout(close, SWIPE_CLOSE_PHASE2_MS);
     }, SWIPE_CLOSE_PHASE1_MS);
   };
 
@@ -952,16 +1006,14 @@ const createModal = ({
     const dy = clientY - dragStartY;
     if (Math.abs(dx) > 2 || Math.abs(dy) > 2) didDrag = true;
 
-    const constrained = constrainTranslation(scale, txAtDrag + dx, tyAtDrag + dy);
-    tx = constrained.tx;
-    ty = constrained.ty;
+    ({ tx, ty } = constrainTranslation(txAtDrag + dx, tyAtDrag + dy));
     applyTransform();
   };
 
   const stopDrag = () => {
     if (!dragging) return;
     dragging = false;
-    img.style.transition = 'transform 0.15s ease';
+    img.style.transition = ZOOM_TRANSITION;
     setCursor();
   };
 
@@ -969,18 +1021,9 @@ const createModal = ({
     wheelRaf = null;
     if (wheelDX === 0 && wheelDY === 0) return;
 
-    const prevTx = tx;
-    const prevTy = ty;
-    const constrained = constrainTranslation(scale, tx - wheelDX, ty - wheelDY);
-    tx = constrained.tx;
-    ty = constrained.ty;
+    ({ tx, ty } = constrainTranslation(tx - wheelDX, ty - wheelDY));
     wheelDX = 0;
     wheelDY = 0;
-
-    if (Math.abs(tx - prevTx) > 0.5 || Math.abs(ty - prevTy) > 0.5) {
-      didDrag = true;
-    }
-
     applyTransform();
   };
 
@@ -991,7 +1034,7 @@ const createModal = ({
     if (wheelEndTimer !== null) window.clearTimeout(wheelEndTimer);
     wheelEndTimer = window.setTimeout(() => {
       wheelEndTimer = null;
-      if (!dragging) img.style.transition = 'transform 0.15s ease';
+      if (!dragging) img.style.transition = ZOOM_TRANSITION;
     }, 80);
   };
 
@@ -1011,7 +1054,6 @@ const createModal = ({
       // Exponential so each notch is a constant ratio; zooming out then back in
       // by the same distance returns to where you started.
       zoomTo(scale * Math.exp(-zoomDelta * WHEEL_ZOOM_SENSITIVITY), e.clientX, e.clientY);
-      didDrag = true;
       return;
     }
 
@@ -1028,6 +1070,10 @@ const createModal = ({
       wheelRaf = window.requestAnimationFrame(flushWheelPan);
     }
   };
+  // Set by a drag so the click that ends it is ignored; every new press starts clean.
+  dialog.addEventListener('pointerdown', () => {
+    didDrag = false;
+  }, true);
   // On the whole dialog, not just the image area: a pinch over the caption, toolbar or
   // thumbnails would otherwise zoom the page underneath.
   dialog.addEventListener('wheel', onWheel, { passive: false });
@@ -1043,12 +1089,10 @@ const createModal = ({
     e.preventDefault();
     suspendTransitionWhileWheeling();
     zoomTo(gestureStartScale * e.scale, e.clientX, e.clientY);
-    didDrag = true;
   };
-  const preventGesture = (e) => e.preventDefault();
   dialog.addEventListener('gesturestart', onGestureStart);
   dialog.addEventListener('gesturechange', onGestureChange);
-  dialog.addEventListener('gestureend', preventGesture);
+  dialog.addEventListener('gestureend', (e) => e.preventDefault());
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -1064,60 +1108,17 @@ const createModal = ({
     if (e.key === 'ArrowLeft') navigate(-1);
     if (e.key === 'ArrowRight') navigate(1);
   };
-  document.addEventListener('keydown', onKeyDown);
+  document.addEventListener('keydown', onKeyDown, { signal });
 
   const close = () => {
-    if (isClosing) return;
-    isClosing = true;
-
-    window.removeEventListener('mousemove', onMouseMove);
-    window.removeEventListener('mouseup', stopDrag);
-    window.removeEventListener('mouseleave', stopDrag);
-    window.removeEventListener('touchmove', onTouchMove);
-    window.removeEventListener('touchend', onTouchEnd);
-    window.removeEventListener('touchcancel', onTouchCancel);
-    window.removeEventListener('resize', setModalHeight);
-    window.removeEventListener('resize', fitImageToBox);
-    window.removeEventListener('resize', layout);
-    dialog.removeEventListener('wheel', onWheel);
-    dialog.removeEventListener('gesturestart', onGestureStart);
-    dialog.removeEventListener('gesturechange', onGestureChange);
-    dialog.removeEventListener('gestureend', preventGesture);
-    document.removeEventListener('keydown', onKeyDown);
-
-    if (wheelRaf !== null) {
-      window.cancelAnimationFrame(wheelRaf);
-      wheelRaf = null;
-    }
-    if (wheelEndTimer !== null) {
-      window.clearTimeout(wheelEndTimer);
-      wheelEndTimer = null;
-    }
-    if (swipeResetTimer !== null) {
-      window.clearTimeout(swipeResetTimer);
-      swipeResetTimer = null;
-    }
-    if (closeTimer !== null) {
-      window.clearTimeout(closeTimer);
-      closeTimer = null;
-    }
-    if (loadingDelayTimer !== null) {
-      window.clearTimeout(loadingDelayTimer);
-      loadingDelayTimer = null;
-    }
-    stopTrackingLoadingIndicator();
+    listeners.abort();
+    window.cancelAnimationFrame(wheelRaf);
+    [wheelEndTimer, swipeResetTimer, closeTimer].forEach((timer) => window.clearTimeout(timer));
+    hideLoadingIndicator();
     spinAnimation?.cancel();
 
-    btnPrev?.remove();
-    btnNext?.remove();
-    thumbStrip?.remove();
-    topFade.remove();
-    info?.remove();
-    loadingIndicator.remove();
-    document.body.style.overflow = '';
-    toolbar.remove();
-    modal.remove();
     dialog.remove();
+    document.body.style.overflow = '';
     inertedSiblings.forEach((el) => { el.inert = false; });
     opener?.focus?.({ preventScroll: true });
 
@@ -1132,10 +1133,7 @@ const createModal = ({
   img.addEventListener('click', (e) => {
     if (isTouchUI) return;
     e.stopPropagation();
-    if (didDrag) {
-      didDrag = false;
-      return;
-    }
+    if (didDrag) return;
 
     if (scale <= MIN_SCALE + EPSILON) {
       zoomTo(CLICK_SCALE, e.clientX, e.clientY);
@@ -1159,29 +1157,35 @@ const createModal = ({
   };
 
   img.addEventListener('mousedown', onMouseDown);
-  window.addEventListener('mousemove', onMouseMove);
-  window.addEventListener('mouseup', stopDrag);
-  window.addEventListener('mouseleave', stopDrag);
+  window.addEventListener('mousemove', onMouseMove, { signal });
+  window.addEventListener('mouseup', stopDrag, { signal });
+  window.addEventListener('mouseleave', stopDrag, { signal });
 
   const onTouchStart = (e) => {
+    // Already flying out.
+    if (closeTimer !== null) return;
+
     if (e.touches.length === 2) {
       e.preventDefault();
       touchMode = 'pinch';
-      didDrag = true;
+      dragging = false;
       beginPinch(e.touches[0], e.touches[1]);
       return;
     }
 
     if (e.touches.length !== 1) return;
+    // Also stops the click that would follow, so onTouchEnd handles taps itself.
     e.preventDefault();
 
     const touch = e.touches[0];
+    touchOnBackdrop = e.target === modal;
     touchStartX = touch.clientX;
     touchStartY = touch.clientY;
     touchLastX = touch.clientX;
     touchLastY = touch.clientY;
     touchStartTime = Date.now();
-    swipeDY = 0;
+    swipeAxis = null;
+    swipeSamples = [];
 
     if (scale > MIN_SCALE + EPSILON) {
       touchMode = 'pan';
@@ -1192,30 +1196,65 @@ const createModal = ({
     touchMode = 'swipe';
   };
 
+  const canNavigate = (delta) => hasNav && clampIndex(currentIndex + delta) !== currentIndex;
+
+  const moveSwipe = (dx, dy) => {
+    if (swipeAxis === null) {
+      if (Math.hypot(dx, dy) < SWIPE_AXIS_LOCK) return;
+      if (Math.abs(dx) > Math.abs(dy)) swipeAxis = hasNav ? 'x' : 'none';
+      else swipeAxis = dy > 0 ? 'y' : 'none';
+      if (swipeAxis === 'x') img.style.transition = 'none';
+      if (swipeAxis === 'y') modal.style.transition = 'none';
+    }
+
+    if (swipeAxis === 'x') {
+      // Past the first or last image it only gives a little.
+      tx = canNavigate(dx < 0 ? 1 : -1) ? dx : dx * 0.25;
+      applyTransform();
+    } else if (swipeAxis === 'y') {
+      setSwipeVisual(Math.min(SWIPE_CLAMP_DISTANCE, Math.max(0, dy)) / SWIPE_CLAMP_DISTANCE);
+    }
+  };
+
+  /** Finger speed over the last moments before release, in px per ms. */
+  const releaseSpeed = (axis) => {
+    const recent = swipeSamples.filter((sample) => Date.now() - sample.time < 100);
+    if (recent.length < 2) return 0;
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    return (last[axis] - first[axis]) / Math.max(1, last.time - first.time);
+  };
+
+  const passes = (distance, speed, limit) =>
+    distance > limit || (distance > SWIPE_FLICK_DISTANCE && speed > SWIPE_FLICK_SPEED);
+
+  /** Changes image with the next one sliding in from the side it was pulled from. */
+  const swipeTo = (delta) => {
+    img.style.transition = 'none';
+    navigate(delta);
+    if (!prefersReducedMotion) {
+      img.animate(
+        [
+          { transform: `translateX(${delta * 80}px)`, opacity: 0.3 },
+          { transform: 'translateX(0)', opacity: 1 },
+        ],
+        { duration: 180, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      );
+    }
+  };
+
   const onTouchMove = (e) => {
+    // Touches that began on the thumbnails or prep work scroll those instead.
+    if (touchMode === null) return;
+
     if (touchMode === 'pinch' && e.touches.length === 2) {
       e.preventDefault();
       if (pinchStartDistance <= 0) return;
 
-      const nextDistance = distanceBetweenTouches(e.touches[0], e.touches[1]);
-      const midpoint = midpointBetweenTouches(e.touches[0], e.touches[1]);
-      const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, pinchStartScale * (nextDistance / pinchStartDistance)));
-      let nextTx = midpoint.x - pinchAnchorLX * nextScale - pinchBaseLeft;
-      let nextTy = midpoint.y - pinchAnchorLY * nextScale - pinchBaseTop;
-
-      if (nextScale === MIN_SCALE) {
-        nextTx = 0;
-        nextTy = 0;
-      } else {
-        const constrained = constrainTranslation(scale, nextTx, nextTy, nextScale);
-        nextTx = constrained.tx;
-        nextTy = constrained.ty;
-      }
-
-      scale = nextScale;
-      tx = nextTx;
-      ty = nextTy;
-      applyTransform();
+      const [touchA, touchB] = e.touches;
+      const midpoint = midpointBetweenTouches(touchA, touchB);
+      const spread = distanceBetweenTouches(touchA, touchB) / pinchStartDistance;
+      zoomAround(pinchStartScale * spread, pinchAnchorLX, pinchAnchorLY, midpoint.x, midpoint.y);
       return;
     }
 
@@ -1230,78 +1269,97 @@ const createModal = ({
       return;
     }
 
-    if (touchMode !== 'swipe' || scale > MIN_SCALE + EPSILON) return;
-    const dy = touch.clientY - touchStartY;
-    const dx = touch.clientX - touchStartX;
-    if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) return;
-
-    swipeDY = dy;
-    const clamped = Math.min(SWIPE_CLAMP_DISTANCE, dy);
-    const progress = clamped / SWIPE_CLAMP_DISTANCE;
-    setSwipeVisual(progress);
+    if (touchMode !== 'swipe') return;
+    swipeSamples.push({ time: Date.now(), x: touch.clientX, y: touch.clientY });
+    moveSwipe(touch.clientX - touchStartX, touch.clientY - touchStartY);
   };
 
-  const onTouchEnd = () => {
-    const now = Date.now();
-    const tapDuration = now - touchStartTime;
-    const movedX = Math.abs(lastTapX - touchStartX);
-    const movedY = Math.abs(lastTapY - touchStartY);
+  const onTouchEnd = (e) => {
+    if (touchMode === null) return;
 
-    if (touchMode === 'swipe') {
-      if (swipeDY > SWIPE_RELEASE_CLOSE_MIN) {
-        runSwipeCloseFlick();
-        return;
-      }
-      resetSwipeVisual();
+    // One finger of a pinch lifted: the other carries on as a pan.
+    if (touchMode === 'pinch' && e.touches.length === 1 && scale > MIN_SCALE + EPSILON) {
+      touchMode = 'pan';
+      touchStartTime = 0;
+      startPan(e.touches[0].clientX, e.touches[0].clientY);
+      return;
     }
+
+    const endedMode = touchMode;
+    const endedAxis = swipeAxis;
+    const dx = touchLastX - touchStartX;
+    const dy = touchLastY - touchStartY;
+    touchMode = null;
+    swipeAxis = null;
+    pinchStartDistance = 0;
+    stopDrag();
+    img.style.transition = ZOOM_TRANSITION;
+
+    if (endedMode === 'swipe' && endedAxis === 'y') {
+      if (passes(dy, releaseSpeed('y'), SWIPE_CLOSE_DISTANCE)) runSwipeCloseFlick();
+      else resetSwipeVisual();
+      return;
+    }
+
+    if (endedMode === 'swipe' && endedAxis === 'x') {
+      const delta = dx < 0 ? 1 : -1;
+      if (canNavigate(delta) && passes(Math.abs(dx), -delta * releaseSpeed('x'), SWIPE_NAV_DISTANCE)) {
+        swipeTo(delta);
+        img.style.transition = ZOOM_TRANSITION;
+      } else {
+        resetViewState();
+      }
+      return;
+    }
+
+    if (endedMode === 'pinch') return;
 
     // Zoomed in, a touch starts a pan, so taps are checked there too: a second double tap zooms back out.
-    if (touchMode === 'swipe' || touchMode === 'pan') {
-      const travel = Math.hypot(touchLastX - touchStartX, touchLastY - touchStartY);
-      const isQuickTap = travel < 12 && tapDuration < 280;
-      const isDoubleTap = isQuickTap && (now - lastTapTime) < 320 && movedX < 24 && movedY < 24;
-      if (isDoubleTap) {
-        stopDrag();
-        if (scale <= MIN_SCALE + EPSILON) {
-          zoomTo(CLICK_SCALE, touchStartX, touchStartY);
-        } else {
-          zoomTo(MIN_SCALE);
-        }
-        lastTapTime = 0;
-      } else if (isQuickTap) {
-        lastTapTime = now;
-        lastTapX = touchStartX;
-        lastTapY = touchStartY;
-      }
+    const now = Date.now();
+    if (Math.hypot(dx, dy) >= 12 || now - touchStartTime >= 280) return;
+
+    if (touchOnBackdrop) {
+      close();
+      return;
     }
 
-    if (touchMode === 'pinch') {
-      pinchStartDistance = 0;
+    const isDoubleTap =
+      now - lastTapTime < 320 &&
+      Math.abs(lastTapX - touchStartX) < 24 &&
+      Math.abs(lastTapY - touchStartY) < 24;
+    if (isDoubleTap) {
+      if (scale <= MIN_SCALE + EPSILON) zoomTo(CLICK_SCALE, touchStartX, touchStartY);
+      else zoomTo(MIN_SCALE);
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+      lastTapX = touchStartX;
+      lastTapY = touchStartY;
     }
-
-    touchMode = null;
-    swipeDY = 0;
-    stopDrag();
   };
 
   const onTouchCancel = () => {
+    if (touchMode === null) return;
+    const wasSwipe = touchMode === 'swipe';
     touchMode = null;
+    swipeAxis = null;
     pinchStartDistance = 0;
-    swipeDY = 0;
-    resetSwipeVisual();
     stopDrag();
+    img.style.transition = ZOOM_TRANSITION;
+    if (wasSwipe) {
+      resetSwipeVisual();
+      resetViewState();
+    }
   };
 
-  img.addEventListener('touchstart', onTouchStart, { passive: false });
-  window.addEventListener('touchmove', onTouchMove, { passive: false });
-  window.addEventListener('touchend', onTouchEnd);
-  window.addEventListener('touchcancel', onTouchCancel);
+  // On the whole backdrop, so a pinch works with a finger off the image.
+  modal.addEventListener('touchstart', onTouchStart, { passive: false });
+  window.addEventListener('touchmove', onTouchMove, { passive: false, signal });
+  window.addEventListener('touchend', onTouchEnd, { signal });
+  window.addEventListener('touchcancel', onTouchCancel, { signal });
 
   modal.addEventListener('click', (e) => {
-    if (didDrag) {
-      didDrag = false;
-      return;
-    }
+    if (didDrag) return;
     if (e.target === modal) close();
   });
 
@@ -1315,97 +1373,46 @@ const createModal = ({
   dialog.append(toolbar);
   if (info) dialog.append(info);
   if (prepPanel) dialog.append(stageStatus);
-  window.addEventListener('resize', layout);
+  window.addEventListener('resize', layout, { signal });
   dialog.append(loadingIndicator, modal);
 
+  document.body.appendChild(dialog);
   // inert keeps Tab and screen readers inside the viewer, which aria-modal alone doesn't.
-  const show = () => {
-    document.body.appendChild(dialog);
-    for (const el of document.body.children) {
-      if (el === dialog || el.inert) continue;
-      el.inert = true;
-      inertedSiblings.push(el);
-    }
-    btnClose.focus({ preventScroll: true });
-    layout();
-  };
-
-  return { show };
+  for (const el of document.body.children) {
+    if (el === dialog || el.inert) continue;
+    el.inert = true;
+    inertedSiblings.push(el);
+  }
+  btnClose.focus({ preventScroll: true });
+  layout();
+  // The strip had no size to scroll within until now.
+  centerActiveThumb('auto');
 };
 
-export function openImageZoom(src, {
-  srcs = [],
-  startIndex = 0,
-  previewSrc,
-  previewSrcs = [],
-  alts = [],
-  captions = [],
-  prep = [],
-  onCaptionSelect,
-  onIndexChange,
-  onClose,
-} = {}) {
-  const allSrcs = srcs.length > 0 ? srcs : [src];
-  const idx = srcs.length > 0 ? startIndex : 0;
-  const allPreviewSrcs = srcs.length > 0
-    ? previewSrcs
-    : [previewSrc || src];
-  const { show } = createModal({
-    srcs: allSrcs,
-    startIndex: idx,
-    previewSrcs: allPreviewSrcs,
-    alts,
-    captions,
-    prep,
-    onCaptionSelect,
-    onIndexChange,
-    onClose,
+// Originals run to many MB, so only a mouse that settles on an image fetches one ahead.
+// On touch nothing does: a finger on an image is usually scrolling the page.
+const HOVER_PRELOAD_DELAY_MS = 200;
+let hovered = null;
+let hoverTimer = null;
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest?.('img.zoomable, [data-carousel-src]') ?? null;
+  if (el === hovered) return;
+  hovered = el;
+  window.clearTimeout(hoverTimer);
+  if (!el) return;
+  hoverTimer = window.setTimeout(() => {
+    preloadImage(el.dataset.zoomSrc || el.dataset.carouselSrc);
+  }, HOVER_PRELOAD_DELAY_MS);
+});
+
+// Art grid images, until the grid's own script is running and opens the full set instead.
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('img.zoomable');
+  if (!el) return;
+  window.openImageZoom({
+    srcs: [el.dataset.zoomSrc],
+    previewSrcs: [el.currentSrc || el.src],
+    alts: [el.alt],
   });
-  show();
-}
-
-export function initImageZoom() {
-  if (typeof window === 'undefined') return;
-  if (window.__imageZoomInitialized) return;
-  window.__imageZoomInitialized = true;
-
-  const maybePreloadFromTarget = (target) => {
-    const el = target?.closest?.('img.zoomable');
-    if (!el) return;
-    preloadImageZoomSrc(el.dataset.zoomSrc || el.currentSrc || el.src);
-  };
-
-  document.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    maybePreloadFromTarget(e.target);
-  }, true);
-
-  document.addEventListener('touchstart', (e) => {
-    maybePreloadFromTarget(e.target);
-  }, { passive: true });
-
-  document.addEventListener('mousedown', (e) => {
-    maybePreloadFromTarget(e.target);
-  }, true);
-
-  document.addEventListener('click', (e) => {
-    const el = e.target.closest('img.zoomable');
-    if (!el) return;
-    openImageZoom(el.dataset.zoomSrc || el.currentSrc || el.src, {
-      previewSrc: el.currentSrc || el.src,
-      alts: [el.alt],
-    });
-  });
-}
-
-if (typeof window !== 'undefined') {
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', () => {
-      initImageZoom();
-    }, { once: true });
-  } else {
-    initImageZoom();
-  }
-  window.openImageZoom = openImageZoom;
-  window.preloadImageZoomSrc = preloadImageZoomSrc;
-}
+});
