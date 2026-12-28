@@ -46,7 +46,7 @@ export const CHECKS: Check[] = [
     { label: "Body text", detail: "ink on page", metric: "wcag", floor: 4.5, uses: ["ink", "page"], pair: (r) => [r.color("ink"), page(r)] },
     { label: "Soft text", detail: "ledes, excerpts, posts", metric: "wcag", floor: 4.5, uses: ["ink-soft", "ink", "page", "color-ink-soft"], pair: (r) => [r.over("color-ink-soft", page(r)), page(r)] },
     { label: "Muted text", detail: "meta, nav, footer", metric: "wcag", floor: 4.5, uses: ["ink-muted", "ink", "page", "color-ink-muted"], pair: (r) => [r.over("color-ink-muted", page(r)), page(r)] },
-    { label: "Plate accent", detail: "dateline bullet, non-text", metric: "wcag", floor: 3, uses: ["plate-accent", "page"], pair: (r) => [r.color("plate-accent"), page(r)] },
+    { label: "Plate accent", detail: "carousel frame and focus ring, non-text", metric: "wcag", floor: 3, uses: ["plate-accent", "page"], pair: (r) => [r.color("plate-accent"), page(r)] },
     { label: "Hero headline", detail: "as blended over the paper", metric: "apca", floor: 45, uses: ["hero-ink", "hero-paper", "hero-headline-source"], pair: (r) => [headlineOnPaper(r), r.color("hero-paper")] },
     {
         label: "Hero navbar",

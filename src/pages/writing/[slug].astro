@@ -44,7 +44,7 @@ const NOTE_LINK_CLASS =
         {entry.data.image ? (
             /* coverCap makes the figure hug the image on its own, which is what keeps
                the caption aligned to the image's left edge. */
-            <figure class="article-cover" style={coverCap}>
+            <figure class="mx-auto" style={coverCap}>
                 {/* No object-contain, so the hairline traces the image rather than a
                     letterboxed box around it. */}
                 <Image
@@ -72,14 +72,14 @@ const NOTE_LINK_CLASS =
                 ) : null}
             </figure>
         ) : null}
-        <div class="mt-3 flex justify-start">
-            <RssFeedButton />
-        </div>
-        <header class="mt-6">
+        <header class="mt-8">
             <h1 class="page-title leading-[1.1]">
                 {entry.data.title}
             </h1>
-            <Dateline date={entry.data.date} minutes={readingTime} class="mt-3" />
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Dateline date={entry.data.date} minutes={readingTime} />
+                <RssFeedButton class="leading-none" />
+            </div>
         </header>
         <div class="mt-8">
             <Prose>

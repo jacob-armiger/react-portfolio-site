@@ -20,7 +20,7 @@ const INTENTS = [
         placeholder:
             "What you'd like made and the size or format you have in mind.",
     },
-    { label: "Something else", placeholder: "What's on your mind?" },
+    { label: "Something else", placeholder: "How can I help?" },
 ] as const;
 
 const {
@@ -30,7 +30,7 @@ const {
     redirectPath = "/submit",
 } = Astro.props;
 
-const BLANK_PLACEHOLDER = "What's on your mind?";
+const BLANK_PLACEHOLDER = "How can I help?";
 const selectedPlaceholder =
     INTENTS.find((intent) => intent.label === defaultSubject)?.placeholder ?? BLANK_PLACEHOLDER;
 
@@ -42,7 +42,7 @@ const LABEL_CLASS = "text-[15px] font-semibold text-ink";
 // Text controls show :focus-visible on mouse click too, so a soft ring would flash on every
 // click; focus instead doubles the rule to 2px of full ink. Every state change is instant.
 const FIELD_CLASS =
-    "w-full rounded-xs border border-field bg-page px-3 py-2.5 text-lg leading-snug text-ink outline-none placeholder:text-base placeholder:text-ink-muted hover:border-ink focus:border-ink focus:ring-1 focus:ring-ink aria-[invalid=true]:border-red-700 aria-[invalid=true]:focus:ring-red-700 dark:aria-[invalid=true]:border-red-400 dark:aria-[invalid=true]:focus:ring-red-400";
+    "w-full rounded-xs border border-field bg-page px-3 py-2.5 text-lg leading-snug text-ink outline-none placeholder:text-base placeholder:text-field hover:border-ink focus:border-ink focus:ring-1 focus:ring-ink aria-[invalid=true]:border-red-700 aria-[invalid=true]:focus:ring-red-700 dark:aria-[invalid=true]:border-red-400 dark:aria-[invalid=true]:focus:ring-red-400";
 const ERROR_CLASS = "hidden text-sm font-medium text-red-700 dark:text-red-400";
 
 const lessonsDefault = defaultSubject === INTENTS[0].label;
@@ -102,13 +102,13 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
                     "group/trigger flex cursor-pointer items-center justify-between gap-3 text-left aria-expanded:border-ink",
                 ]}
                 data-subject-trigger>
-                <!-- Unselected mirrors the message placeholder (text-base at /70); picking a
+                <!-- Unselected mirrors the message placeholder (text-base, faint); picking a
                      subject drops back to the field's own text-lg at full ink. -->
                 <span
                     data-subject-label
                     class:list={[
                         "truncate",
-                        !defaultSubject && "text-base text-ink-muted",
+                        !defaultSubject && "text-base text-field",
                     ]}>
                     {defaultSubject || "Choose a subject"}
                 </span>
@@ -280,7 +280,7 @@ const lessonsDefault = defaultSubject === INTENTS[0].label;
             if (triggerLabel) {
                 triggerLabel.textContent = option.value || "Choose a subject";
                 triggerLabel.classList.toggle("text-base", !option.value);
-                triggerLabel.classList.toggle("text-ink-muted", !option.value);
+                triggerLabel.classList.toggle("text-field", !option.value);
             }
             subjectOptions.forEach((o) =>
                 o.setAttribute("aria-selected", String(o.dataset.value === option.value)),
