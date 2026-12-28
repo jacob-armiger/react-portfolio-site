@@ -1,5 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
+
+const NAME_CLASS = "text-lg underline decoration-underline underline-offset-4 hover:decoration-ink";
+const NOTE_CLASS = "mt-1 text-[15px] leading-relaxed text-ink-muted";
 ---
 
 <Layout title="Directory" description="Blogs Jacob reads and recommends: artists and friends writing about art, history, science, and more.">
@@ -7,7 +10,7 @@ import Layout from "../layouts/Layout.astro";
         <h1 class="page-title mb-4">
             Welcome back to the Blogosphere.
         </h1>
-        <p class="mb-4">
+        <p class="mb-8">
             In an era of algorithmic feeds that may be{" "}
             <a
                 class="underline"
@@ -16,26 +19,35 @@ import Layout from "../layouts/Layout.astro";
             >, I want to provide some content that I enjoy and is written by people I know!
         </p>
 
-        <ul class="ml-4 list-outside list-disc space-y-2">
+        <ul class="flex flex-col gap-6">
             <li>
                 <a
-                    class="underline"
+                    class={NAME_CLASS}
                     href="https://www.halftonestudio.art/blog-posts">
                     Halftone Studio Blog</a
-                > - Jake Taplin and Ramon Hurtado started this blog together. They write about learning
-                to draw and art history from the 19th century. I consider these guys to be my art teachers.
+                >
+                <p class={NOTE_CLASS}>
+                    Jake Taplin and Ramon Hurtado started this blog together. They write about learning
+                    to draw and art history from the 19th century. I consider these guys to be my art teachers.
+                </p>
             </li>
             <li>
-                <a class="underline" href="https://johnallbritten.com/"
+                <a class={NAME_CLASS} href="https://johnallbritten.com/"
                     >John Allbritten</a
-                > - my friend from college. He writes interesting stuff about history, science, and religion
-                as well as book reviews.
+                >
+                <p class={NOTE_CLASS}>
+                    My friend from college. He writes interesting stuff about history, science, and religion
+                    as well as book reviews.
+                </p>
             </li>
             <li>
-                <a class="underline" href="https://www.dominicmkennedy.com/"
+                <a class={NAME_CLASS} href="https://www.dominicmkennedy.com/"
                     >Dominic Kennedy</a
-                > - my friend from college. He's a computer science Grad student that writes about his
-                research and gives album reviews.
+                >
+                <p class={NOTE_CLASS}>
+                    My friend from college. He's a computer science Grad student that writes about his
+                    research and gives album reviews.
+                </p>
             </li>
         </ul>
     </main>
