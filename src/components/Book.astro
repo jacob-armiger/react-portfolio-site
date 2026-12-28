@@ -10,28 +10,30 @@ interface Props {
 const { book } = Astro.props;
 
 const [, title, series] = book.data.Title.trim().match(/^(.*?)(\s+\([^()]*\))?$/s) ?? [];
+const part = book.data["Part Read"];
 const rating = book.data["My Rating"];
 const review = book.data["My Review"];
 const { opening, rest } = splitReview(review);
 
-// The "YYYY/MM/DD" string is split manually: Date parsing would use local time
+// "YYYY/MM/DD", or just "YYYY". Split manually: Date parsing would use local time
 // and can drift into the previous month.
 const dateRead = book.data["Date Read"];
 const monthRead = (month: "long" | "short") => {
     const [y, m] = dateRead.split("/").map(Number);
+    if (!m) return dateRead;
     return new Date(Date.UTC(y, m - 1)).toLocaleDateString("en-US", { year: "numeric", month, timeZone: "UTC" });
 };
 ---
 <div
     id={`book-${book.data.id}`}
     data-read={dateRead ? dateRead.slice(0, 7).replace("/", "-") : undefined}
-    class:list={["book scroll-mt-20 cursor-default text-ink-muted lg:scroll-mt-8", review ? "mb-12" : "book--brief mb-8"]}>
+    class:list={["book scroll-mt-20 cursor-default text-ink-muted lg:scroll-mt-8", review ? "mb-10" : "book--brief mb-6"]}>
     <div class="book__heading">
         <h2
             id={`book-${book.data.id}-title`}
             data-book-heading
             class="book__title font-serif text-lg font-semibold leading-[1.45] text-ink"
-        >{title}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
+        >{title}{part && <span class="book__part font-normal text-ink-muted">, {part}</span>}{series && <span class="book__series font-normal text-ink-muted">{series}</span>}</h2>
         <p data-book-heading class="book__author text-base"><span class="book__by">by </span>{book.data.Author}</p>
     </div>
 
@@ -51,7 +53,7 @@ const monthRead = (month: "long" | "short") => {
 
     {
         (dateRead || rating) && (
-            <div class:list={["book__meta flex items-center gap-3 text-[15px]/normal", review ? "mt-2" : "mt-1"]}>
+            <div class="book__meta mt-2 flex items-center gap-3 text-[15px]/normal">
                 {review && (
                     <button
                         type="button"
@@ -106,6 +108,58 @@ const monthRead = (month: "long" | "short") => {
     /* Tops up the shorter gap between brief entries to match the one after a review. */
     .book--brief + .book:not(.book--brief) {
         margin-top: 1rem;
+    }
+
+    /* Without a review, a book is one row with its date and rating lined up on the right. */
+    :global([data-view="verbose"]) .book--brief {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 1.75rem;
+        column-gap: 14px;
+        align-items: baseline;
+
+        & .book__title {
+            line-height: 1.35;
+        }
+
+        & .book__author {
+            font-size: 15px;
+            line-height: 1.45;
+        }
+
+        & .book__meta {
+            display: contents;
+        }
+
+        & .book__date {
+            grid-area: 1 / 2;
+        }
+
+        & .book__rating {
+            grid-area: 1 / 3;
+            text-align: right;
+        }
+
+        & .book__month {
+            display: none;
+        }
+
+        & .book__month--short {
+            display: inline;
+        }
+    }
+
+    @media (width >= 40rem) {
+        :global([data-view="verbose"]) .book--brief {
+            & .book__title {
+                display: inline;
+                margin-right: 10px;
+            }
+
+            /* Kept whole, so an author that doesn't fit beside the title starts the next line. */
+            & .book__author {
+                display: inline-block;
+            }
+        }
     }
 
     .review-toggle--short {
@@ -205,6 +259,10 @@ const monthRead = (month: "long" | "short") => {
         & .book__month--short,
         & [data-series-matched] .book__series {
             display: inline;
+            color: inherit;
+        }
+
+        & .book__part {
             color: inherit;
         }
 

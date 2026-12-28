@@ -15,7 +15,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const books = JSON.parse(read("../../src/assets/books.json")).map((book) => ({
     id: book.id,
-    title: book.Title,
+    title: [book.Title, book["Part Read"]].filter(Boolean).join(", "),
     author: book.Author,
     review: book["My Review"],
     rating: book["My Rating"] ? Number(book["My Rating"]) : null,

@@ -112,6 +112,7 @@
                 review: review?.textContent ?? "",
                 fields: review ? [...heading, review] : heading,
                 headingText: fold(heading.map((field) => field.textContent).join("\n")),
+                partText: fold(el.querySelector(".book__part")?.textContent ?? ""),
                 seriesText: fold(el.querySelector(".book__series")?.textContent ?? ""),
                 reviewText: fold(review?.textContent ?? ""),
                 rating: rating ? Number(rating) : null,
@@ -119,6 +120,12 @@
                 toggle: el.querySelector<HTMLElement>("[data-review-toggle]"),
             };
         });
+        const fullTitles = new Set(
+            books.flatMap(({ title, seriesText, partText }) => {
+                const full = collapse(fold(title));
+                return [full, full.replace(collapse(seriesText), "").replace(partText, "")].map((name) => name.trim());
+            }),
+        );
         const wordsIn = (text: string) => text.match(/[a-z0-9][a-z0-9'-]*/g) ?? [];
         // Pairs let a name typed as one word, like "leguin", find "le guin".
         const headingWords = new Set(
@@ -210,7 +217,7 @@
         };
 
         const loadSmartSearch = async () => {
-            const [{ loadModel }, { createLabeler }, { interpret }, { searchBooks }] = await Promise.all([
+            const [{ loadModel }, { createLabeler }, { interpret, hasWords }, { searchBooks }] = await Promise.all([
                 import("../utils/bookSearch/model"),
                 import("../utils/bookSearch/spelling"),
                 import("../utils/bookSearch/interpret"),
@@ -219,7 +226,13 @@
             const label = createLabeler(await loadModel(MODEL_URL), books);
             return (search: string) => {
                 const filters = interpret(label(search));
-                return filters.length ? searchBooks(filters, books) : null;
+                if (!filters.length) return null;
+                const every = filters.flatMap(({ any }) => any);
+                return {
+                    ...searchBooks(filters, books),
+                    wordless: !every.some(hasWords),
+                    dated: every.every(({ kind }) => kind === "read" || kind === "months"),
+                };
             };
         };
         let findBooks: Awaited<ReturnType<typeof loadSmartSearch>> | undefined;
@@ -227,11 +240,16 @@
         /** Null when the plain search should answer instead. */
         const smartSearch = (search: string, phrases: Term[]): Results | null => {
             const whole = collapse(search).trim();
-            if (!findBooks || !whole || books.some((book) => has(book.headingText, whole))) return null;
+            if (!findBooks || !whole || fullTitles.has(whole)) return null;
             try {
                 const found = findBooks(search);
-                const shown = found?.books.filter((book) => phrases.every(({ typed }) => contains(book, typed)));
-                if (!found || !shown?.length) return null;
+                if (!found) return null;
+                const shown = found.books.filter((book) => phrases.every(({ typed }) => contains(book, typed)));
+                // "best served" and "november" are in titles too, although "best" alone is a rating.
+                const named = found.wordless && books.some((book) => has(book.headingText, whole));
+                if (named && (whole.includes(" ") || found.dated || !shown.length)) return null;
+                // Looking for the words "this year" in reviews would only turn up unrelated books.
+                if (!shown.length && !found.wordless) return null;
                 const marks = found.names.filter((name) => name.length >= MIN_REVEAL_LENGTH);
                 return { shown, terms: [...found.terms, ...phrases], marks, active: true };
             } catch {
@@ -296,16 +314,29 @@
         };
 
         if (SMART_SEARCH) {
-            const load = () =>
-                loadSmartSearch()
+            let loading: Promise<void> | undefined;
+            const load = () => {
+                loading ??= loadSmartSearch()
                     .then((find) => {
                         findBooks = find;
                         if (input.value.trim()) apply();
                     })
-                    // Without a model the plain search simply carries on.
-                    .catch(() => {});
+                    // Without a model the plain search carries on, and the next focus tries again.
+                    .catch(() => {
+                        loading = undefined;
+                    });
+            };
             if (document.activeElement === input) load();
-            else input.addEventListener("focus", load, { once: true });
+            input.addEventListener("focus", load);
+
+            // Ahead of the first search, but only once the page itself has everything it needs.
+            const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+            // Older Safari has no requestIdleCallback.
+            const loadWhenIdle = () => ("requestIdleCallback" in window ? requestIdleCallback(load) : setTimeout(load, 200));
+            if (!connection?.saveData) {
+                if (document.readyState === "complete") loadWhenIdle();
+                else addEventListener("load", loadWhenIdle, { once: true });
+            }
         }
 
         input.addEventListener("input", () => apply());

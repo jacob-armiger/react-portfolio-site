@@ -5,7 +5,8 @@ import { FEED_XMLNS, feedCustomData } from '../utils/feed';
 // "YYYY/MM/DD" at UTC midnight; new Date() would read it in the build machine's time zone.
 const readDate = (value) => {
     const [y, m, d] = value.split('/').map(Number);
-    return new Date(Date.UTC(y, m - 1, d));
+    // A year alone has no day to give, and feed readers accept an item without a date.
+    return m ? new Date(Date.UTC(y, m - 1, d)) : undefined;
 };
 
 export async function GET(context) {
@@ -24,10 +25,11 @@ export async function GET(context) {
             .filter((post) => post.data["Date Read"])
             .sort((a, b) => b.data['Date Read'].localeCompare(a.data['Date Read']))
             .map((post) => ({
-            title: post.data.Title,
+            title: [post.data.Title, post.data['Part Read']].filter(Boolean).join(', '),
             pubDate: readDate(post.data['Date Read']),
             description: [
                 post.data['My Rating'] && `Rated ${post.data['My Rating']}/5.`,
+                !readDate(post.data['Date Read']) && `Read in ${post.data['Date Read']}.`,
                 post.data['My Review'],
             ]
                 .filter(Boolean)

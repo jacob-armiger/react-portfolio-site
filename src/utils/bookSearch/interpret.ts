@@ -9,6 +9,7 @@ export type Filter =
     /** The same months of any year, from 0 to 11. */
     | { kind: "months"; months: number[] }
     | { kind: "undated" }
+    | { kind: "unrated" }
     /** `asks` is for "dune review", which asks for a review rather than for reviewed books. */
     | { kind: "review"; present: boolean; asks?: boolean }
     | { kind: "title" | "author" | "text"; words: string[] };
@@ -26,6 +27,9 @@ type RatingValue = { kind: "rating"; from: number; to: number };
 type DateValue = { kind: "read"; from: number; to: number; part?: Part };
 type PartValue = { kind: "read"; part: Part; from?: undefined };
 type Value = RatingValue | DateValue | PartValue;
+
+/** Whether a filter looks for words, rather than at a rating, date or review. */
+export const hasWords = (filter: Filter) => "words" in filter;
 
 type Item =
     | { type: "value"; value: Value }
@@ -222,6 +226,8 @@ const isNumber = (word = "") => /^\d+$/.test(word) || NUMBERS.includes(word);
 const isComparison = (label: Label): label is Comparison => ["GTE", "GT", "LTE", "LT"].includes(label);
 
 const NEGATIVE = /\b(?:un\w+|no|not|non|none|never|without|miss\w*|lack\w*)\b|n't\b/;
+const NO_RATING =
+    /^(?:un ?-? ?rated|(?:not|never|(?:have|has|did|are|is|was|were)n'?t)(?: yet| been| ever)* rated?|(?:with )?(?:no|without(?: an?| any)?|missing(?: an?| any)?) (?:ratings?|scores?))(?![a-z0-9])/;
 const AND = /^(?:and|&)$/;
 const MORE = /^(?:more|higher|better|up|later|newer)$/;
 const LESS = /^(?:less|lower|fewer|earlier|older)$/;
@@ -340,6 +346,24 @@ function toItems(words: LabeledWord[], now: number) {
         else runs.push([word]);
     }
     return runs.flatMap((run) => readRun(run, now));
+}
+
+/** Takes out "unrated" and "without a rating", which the model has no label for, and reads the rest around them. */
+function readItems(words: LabeledWord[], now: number): Item[] {
+    for (let at = 0; at < words.length; at++) {
+        const phrase = NO_RATING.exec(joinWords(words.slice(at)))?.[0];
+        if (!phrase) continue;
+        const size = words.findIndex((_, i) => i >= at && joinWords(words.slice(at, i + 1)).length >= phrase.length) + 1 - at;
+        const next = words[at + size]?.label;
+        // "not rated 5" and "no rating above 3" are about the number.
+        if (next === "RATING" || (next && isComparison(next))) continue;
+        return [
+            ...toItems(words.slice(0, at), now),
+            { type: "filter", filter: { kind: "unrated" } },
+            ...readItems(words.slice(at + size), now),
+        ];
+    }
+    return toItems(words, now);
 }
 
 /** The nearest item that isn't filler, looking one way from a position. */
@@ -466,11 +490,12 @@ function shareYears(items: Item[]): Item[] {
 
 // Titles, authors and plain words count as one kind, since any of them can be mistaken for another.
 const family = ({ kind }: Filter) =>
-    kind === "rating" || kind === "review" ? kind : kind === "read" || kind === "months" || kind === "undated" ? "date" : "words";
+    kind === "review" ? kind : kind === "rating" || kind === "unrated" ? "rating" : kind === "read" || kind === "months" || kind === "undated" ? "date" : "words";
 
 /** Whether no single book could pass both, as with two authors or two years. */
 function exclusive(a: Filter, b: Filter) {
     if (a.kind === "author" && b.kind === "author") return true;
+    if ((a.kind === "unrated" && b.kind === "rating") || (a.kind === "rating" && b.kind === "unrated")) return true;
     if (a.kind === "months" && b.kind === "months") return !a.months.some((month) => b.months.includes(month));
     if ((a.kind === "rating" && b.kind === "rating") || (a.kind === "read" && b.kind === "read")) return a.to < b.from || b.to < a.from;
     return false;
@@ -513,7 +538,7 @@ function combine(items: Item[]): BookFilters {
 /** Turns a labeled search into filters. An empty list means nothing in it could be used. */
 export function interpret(words: LabeledWord[], today: Date = new Date()): BookFilters {
     const now = monthIndex(today.getFullYear(), today.getMonth());
-    const items = joinRanges(toItems(repairLabels(words), now));
+    const items = joinRanges(readItems(repairLabels(words), now));
     const filters = combine(applyComparisons(shareYears(items), now));
     if (filters.length) return filters;
     const rest = plainWords(words.filter(({ label }) => label !== "O"));

@@ -87,5 +87,8 @@ import { RATING_SCALE } from "../utils/ratingScale";
         );
         document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
         addEventListener("resize", hide);
+        // A search can take the book away without the pointer ever leaving its rating.
+        const list = document.querySelector("[data-book-list]");
+        if (list) new MutationObserver(hide).observe(list, { childList: true });
     }
 </script>

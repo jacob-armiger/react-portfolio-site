@@ -15,7 +15,7 @@ const ONE_MONTH = new RegExp(`${LEAD}\\b(${MONTHS.filter((m) => m !== "may" && m
 export interface BookQuery {
     /** Ratings that count as a match, or null when the search doesn't mention one. */
     ratings: number[] | null;
-    /** Dates to match against "YYYY-MM", with the words they were typed as. */
+    /** Dates to match against "YYYY-MM", or "YYYY" when the month isn't known, with the words they were typed as. */
     dates: { typed: string; read: RegExp }[];
     /** Everything else, to look for in the text. */
     terms: string[];
@@ -46,7 +46,7 @@ export function parseBookQuery(search: string): BookQuery {
             const [m, y] = [month ?? monthLast, year ?? yearFirst];
             return addDate(`${m} ${y}`, `${y}-${monthNumber(m)}`);
         })
-        .replace(ONE_YEAR, (_, year) => addDate(year, `${year}-\\d\\d`))
+        .replace(ONE_YEAR, (_, year) => addDate(year, `${year}(?:-\\d\\d)?`))
         .replace(ONE_MONTH, (_, month) => addDate(month, `\\d{4}-${monthNumber(month)}`));
 
     return { ratings, dates, terms: rest.split(/\s+/).filter(Boolean) };
