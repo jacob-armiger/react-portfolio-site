@@ -1,11 +1,17 @@
 ---
+interface Props {
+    class?: string;
+}
+
+// The default lifts the button by its border's 6px drop below the label's baseline, so the
+// box's bottom edge sits on a title's baseline beside it.
+const { class: className = "mb-[4px] -translate-y-1.5" } = Astro.props;
+
 // Every copy button hands out the combined blog and art feed.
 const feedUrl = new URL("/feed/rss.xml", Astro.site).toString();
 ---
 
-<!-- Lifted by the border's 6px drop below the label's baseline, so the box's bottom edge
-     sits on a title's baseline beside it. -->
-<div class="relative mb-[4px] inline-block -translate-y-1.5" data-rss-copy-root data-feed-url={feedUrl}>
+<div class:list={["relative inline-block", className]} data-rss-copy-root data-feed-url={feedUrl}>
     <button
         type="button"
         data-rss-copy-button
@@ -45,6 +51,9 @@ const feedUrl = new URL("/feed/rss.xml", Astro.site).toString();
             const MIN_MESSAGE_WIDTH = 80;
             const beside = matchMedia("(width >= 640px)");
 
+            // clientWidth, not innerWidth: phones grow innerWidth to fit the overflowing message.
+            const viewportWidth = () => document.documentElement.clientWidth;
+
             // Keep the message on screen. Under the button it slides left; beside the
             // button it wraps instead, so it never covers the button.
             const positionMessage = () => {
@@ -52,15 +61,15 @@ const feedUrl = new URL("/feed/rss.xml", Astro.site).toString();
                 msg.style.marginLeft = "";
 
                 const rect = msg.getBoundingClientRect();
-                const overflow = rect.right - (window.innerWidth - VIEWPORT_MARGIN);
+                const overflow = rect.right - (viewportWidth() - VIEWPORT_MARGIN);
                 if (overflow <= 0) return;
                 if (beside.matches) {
-                    const available = window.innerWidth - VIEWPORT_MARGIN - rect.left;
+                    const available = viewportWidth() - VIEWPORT_MARGIN - rect.left;
                     msg.style.maxWidth = `${Math.max(available, MIN_MESSAGE_WIDTH)}px`;
                 } else {
                     const shift = Math.min(overflow, rect.left - VIEWPORT_MARGIN);
                     msg.style.marginLeft = `${-shift}px`;
-                    msg.style.maxWidth = `${window.innerWidth - 2 * VIEWPORT_MARGIN}px`;
+                    msg.style.maxWidth = `${viewportWidth() - 2 * VIEWPORT_MARGIN}px`;
                 }
             };
 

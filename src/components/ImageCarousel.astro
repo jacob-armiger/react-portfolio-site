@@ -199,6 +199,16 @@ const figureWidth = (w?: number, h?: number) =>
         margin: 0;
     }
 
+    /* Centers images that fit; auto margins drop to zero when the strip overflows, so its
+       first image stays reachable (justify-content: center would push it out of scroll). */
+    .image-carousel-figure:first-child {
+        margin-left: auto;
+    }
+
+    .image-carousel-figure:last-child {
+        margin-right: auto;
+    }
+
     /* Plate treatment shared with the article cover and blog cards. */
     .image-carousel-thumb {
         display: block;
@@ -237,7 +247,7 @@ const figureWidth = (w?: number, h?: number) =>
         color: var(--color-ink-muted);
     }
 
-    /* Single figure: no scroll strip, aligned to the prose edge. */
+    /* Single figure: no scroll strip. */
     [data-carousel-single="true"] .image-carousel-strip {
         display: block;
         overflow-x: visible;
