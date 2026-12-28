@@ -31,6 +31,7 @@ const dateLabel = dateRead
 ---
 <div
     id={`book-${book.data.id}`}
+    data-read={dateRead ? dateRead.slice(0, 7).replace("/", "-") : undefined}
     class:list={[
         "book scroll-mt-20 cursor-default text-lg lg:scroll-mt-8",
         review ? "mb-12" : "book--brief mb-8 sm:flex sm:items-baseline sm:gap-6",
@@ -42,40 +43,54 @@ const dateLabel = dateRead
         <p data-book-heading class:list={[review && "pb-2"]}>by {book.data.Author}</p>
         {review && !isLong && <p data-book-review class="whitespace-pre-line">{review}</p>}
         {isLong && (
-            <p class="review--long review--collapsed">
-                <span id={`book-${book.data.id}-review`} data-book-review class="whitespace-pre-line">{parts.map(({ role, text }) => <span class={`review__${role}`}>{text}</span>)}</span>{" "}
+            <div class="review-frame">
+                <div class="review-window relative">
+                    <p
+                        id={`book-${book.data.id}-review`}
+                        data-book-review
+                        class="review--long review--collapsed whitespace-pre-line">{parts.map(({ role, text }) => <span class={`review__${role}`}>{text}</span>)}</p>
+                </div>
+            </div>
+        )}
+    </div>
+
+    {
+        isLong && (
+            <div class="flex h-px items-center">
+                <span class="h-px grow bg-rule" />
                 <button
                     type="button"
                     data-review-toggle
                     aria-expanded="false"
                     aria-controls={`book-${book.data.id}-review`}
                     aria-describedby={`book-${book.data.id}-title`}
-                    class="review-toggle relative whitespace-nowrap rounded-xs text-ink-muted after:absolute after:-inset-x-2 after:-inset-y-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                    <span data-toggle-label>Read more</span>
+                    class="review-toggle relative mx-3 shrink-0 rounded-xs text-ink-muted after:absolute after:-inset-x-5 after:-top-3 after:-bottom-6 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+                    <span data-toggle-label class="sr-only">Read more</span>
                     <svg
                         aria-hidden="true"
                         viewBox="0 0 12 8"
-                        width="9"
-                        height="6"
+                        width="14"
+                        height="9"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.75"
+                        stroke-width="1.4"
                         stroke-linecap="round"
                         stroke-linejoin="round"
-                        class="review-toggle__arrow ml-1.5 inline-block h-1.5 w-2.25 align-middle">
+                        class="review-toggle__arrow block">
                         <path d="M1 1.5 6 6.5 11 1.5"></path>
                     </svg>
                 </button>
-            </p>
-        )}
-    </div>
-
+                <span class="h-px grow bg-rule" />
+            </div>
+        )
+    }
     {
         (dateLabel || rating) && (
             <div
                 class:list={[
                     "flex font-sans meta-label",
-                    review ? "border-t border-rule pt-2" : "shrink-0 max-sm:mt-1",
+                    review ? "pt-2" : "shrink-0 max-sm:mt-1",
+                    review && !isLong && "border-t border-rule",
                 ]}>
                 {dateLabel && <p>Read {dateLabel}</p>}
                 {rating && (
@@ -115,13 +130,38 @@ const dateLabel = dateRead
         }
     }
 
-    /* The text is clickable too, so hovering it lights up the control it triggers. */
-    .review--long:hover .review-toggle {
-        color: var(--color-ink);
+    /* The text is clickable too, so hovering either one hints at what a click does. */
+    @media (hover: hover) {
+        .book:has(.review--long:hover) .review-toggle {
+            color: var(--color-ink);
+        }
+
+        .book:has(.review--long:hover, .review-toggle:hover) .review--collapsed .review__context {
+            color: color-mix(in srgb, var(--color-ink) calc(var(--alpha-ink-dim) + 15%), transparent);
+        }
+    }
+
+    .review-toggle,
+    .review__context {
+        transition: color 0.07s;
+    }
+
+    /* While a review opens or closes, the frame hides text above it and the window text below. */
+    .review-frame--sliding {
+        clip-path: inset(0 0 -200vh);
+    }
+
+    .review-frame--sliding > .review-window {
+        clip-path: inset(-200vh 0 0);
+    }
+
+    /* Otherwise the browser scrolls to compensate and the text slides away as it opens. */
+    .book {
+        overflow-anchor: none;
     }
 
     .review-toggle__arrow {
-        transition: rotate 0.15s;
+        transition: rotate 0.16s cubic-bezier(0.25, 0.6, 0.3, 1);
     }
 
     [aria-expanded="true"] > .review-toggle__arrow {
@@ -129,6 +169,8 @@ const dateLabel = dateRead
     }
 
     @media (prefers-reduced-motion: reduce) {
+        .review-toggle,
+        .review__context,
         .review-toggle__arrow {
             transition: none;
         }
@@ -142,26 +184,102 @@ const dateLabel = dateRead
 </style>
 
 <script>
-    const reviewOf = (toggle: HTMLElement) => toggle.closest<HTMLElement>(".review--long");
+    const reviewOf = (toggle: HTMLElement) => document.getElementById(toggle.getAttribute("aria-controls") ?? "");
 
     const isExpanded = (toggle: HTMLElement) => toggle.getAttribute("aria-expanded") === "true";
 
+    // Ends a slide that is still running, leaving the review in its final state.
+    const settle = new Map<HTMLElement, () => void>();
+
     const setExpanded = (toggle: HTMLElement, expanded: boolean) => {
+        settle.get(toggle)?.();
         reviewOf(toggle)?.classList.toggle("review--collapsed", !expanded);
         toggle.setAttribute("aria-expanded", String(expanded));
         const label = toggle.querySelector("[data-toggle-label]");
         if (label) label.textContent = expanded ? "Show less" : "Read more";
     };
 
-    const flip = (toggle: HTMLElement) => {
-        const expanded = !isExpanded(toggle);
-        setExpanded(toggle, expanded);
-
-        // Closing a review from its end would otherwise strand the reader several books down.
-        const book = toggle.closest(".book");
-        if (expanded || !book) return;
+    // Closing a review from its end would otherwise strand the reader several books down.
+    const showTitle = (book: Element) => {
         const offset = parseFloat(getComputedStyle(book).scrollMarginTop);
         if (book.getBoundingClientRect().top < offset) book.scrollIntoView();
+    };
+
+    // Everything that sits below an element, at any level of the page.
+    const elementsBelow = (element: Element) => {
+        const below: Element[] = [];
+        for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+            for (let next = node.nextElementSibling; next; next = next.nextElementSibling) below.push(next);
+        }
+        return below;
+    };
+
+    /**
+     * Switches the layout once, then slides each piece from where it was with transforms
+     * alone: animating the height instead redoes the layout, and rounds text, on every frame.
+     */
+    const flip = (toggle: HTMLElement) => {
+        const expanded = !isExpanded(toggle);
+        const review = reviewOf(toggle);
+        const book = toggle.closest(".book");
+        const frame = book?.querySelector<HTMLElement>(".review-frame");
+        const pane = review?.parentElement;
+        if (!review || !book || !frame || !pane) return;
+
+        const topOf = (element: Element) => element.getClientRects()[0].top - frame.getBoundingClientRect().top;
+        const lineOf = (text: Element) => topOf(text.querySelector(".review__line") ?? text);
+        const edge = toggle.parentElement ?? toggle;
+        const before = { line: lineOf(review), edge: topOf(edge) };
+        const ghost = review.cloneNode(true) as HTMLElement;
+
+        setExpanded(toggle, expanded);
+        if (!expanded) showTitle(book);
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        ghost.removeAttribute("id");
+        ghost.removeAttribute("data-book-review");
+        ghost.setAttribute("aria-hidden", "true");
+        ghost.className += " pointer-events-none absolute inset-x-0 top-0 select-none";
+        pane.append(ghost);
+        frame.classList.add("review-frame--sliding");
+
+        const edgeShift = before.edge - topOf(edge);
+        const line = lineOf(review);
+        // A longer slide is too fast to follow, so there the texts only cross-fade.
+        const follows = Math.abs(before.line - line) <= innerHeight / 3;
+        const lineShift = follows ? before.line - line : 0;
+        ghost.style.top = `${(follows ? line : before.line) - lineOf(ghost)}px`;
+
+        const timing = { duration: expanded ? 200 : 160, easing: "cubic-bezier(0.25, 0.6, 0.3, 1)" };
+        const slide = (element: Element, from: number) =>
+            element.animate({ transform: [`translateY(${from}px)`, "translateY(0)"] }, timing);
+        const moving = elementsBelow(frame).filter((element) => {
+            const { top, height } = element.getBoundingClientRect();
+            return height > 0 && Math.min(top, top + edgeShift) < innerHeight;
+        });
+
+        const wrapOf = (text: Element) =>
+            [...(text.querySelector(".review__line") ?? text).getClientRects()].map(({ left, width }) => `${left},${width}`).join();
+        const rewraps = wrapOf(review) !== wrapOf(ghost);
+
+        const animations = [
+            slide(pane, edgeShift),
+            // The window's own movement is taken back out, so its text only follows the line.
+            slide(review, lineShift - edgeShift),
+            slide(ghost, lineShift - edgeShift),
+            ...moving.map((element) => slide(element, edgeShift)),
+            ghost.animate({ opacity: [1, 0] }, { duration: 60, fill: "forwards" }),
+            // Text that hasn't moved within its lines stays solid, so it doesn't flicker.
+            ...(rewraps ? [review.animate({ opacity: [0, 1] }, { duration: 80, easing: "ease-out" })] : []),
+        ];
+        const finish = () => {
+            animations.forEach((animation) => animation.cancel());
+            ghost.remove();
+            frame.classList.remove("review-frame--sliding");
+            settle.delete(toggle);
+        };
+        settle.set(toggle, finish);
+        animations[0].onfinish = finish;
     };
 
     const hasSelection = () => getSelection()?.isCollapsed === false;
@@ -194,7 +312,7 @@ const dateLabel = dateRead
         const review = reviewOf(toggle);
         review?.addEventListener("pointerdown", () => (selecting = hasSelection()));
         review?.addEventListener("click", (e) => {
-            if (toggle.contains(e.target as Node) || e.detail > 1 || selecting || hasSelection()) return;
+            if (e.detail > 1 || selecting || hasSelection()) return;
             const caret = getSelection();
             lastClick = { toggle, scrollY, node: caret?.anchorNode ?? null, offset: caret?.anchorOffset ?? 0 };
             flip(toggle);
