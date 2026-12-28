@@ -33,10 +33,19 @@ interface Resolved<T> {
     names?: string[];
     /** Found in titles, rather than anywhere in the text. */
     titled?: boolean;
+    /** How closely a name matched: whole words, parts of words, or only a likely misspelling. */
+    fit?: "whole" | "part" | "guess";
 }
 
 // Left out of a name only when the search finds nothing with them.
 const FILLER = new Set("a an and author book books by date from in me novel novels of rating ratings read review reviews score series star stars the".split(" "));
+
+// The typo matcher would otherwise take "lotr" for 'Salem's Lot.
+const SHORT_NAMES = new Map([
+    ["lotr", "lord of the rings"],
+    ["hp", "harry potter"],
+]);
+const spellOut = (words: string[]) => words.flatMap((word) => SHORT_NAMES.get(word)?.split(" ") ?? word);
 
 const fold = (text: string) =>
     text
@@ -81,14 +90,16 @@ function resolveName<T>(kind: "title" | "author", words: string[], entries: Inde
     const spellings = spellingsIn(entries.map((entry) => entry[kind]));
     // Whole words first, so "west" is Rebecca West and not Tara Westover.
     for (const has of [hasWhole, hasPart]) {
+        let fit: Resolved<T>["fit"] = has === hasWhole ? "whole" : "part";
         const options = words.map((typed) => {
             const found = [typed, typed.replace(/'s$/, "")].find((word) => entries.some((entry) => has(entry[kind], word)));
+            if (!found) fit = "guess";
             return found ? [found] : /\d/.test(typed) ? [] : closestWords(typed, spellings);
         });
         const matches = (entry: Indexed<T>) => options.every((option) => option.some((word) => has(entry[kind], word)));
         if (!entries.some(matches)) continue;
         const phrase = options.map(([word]) => word).join(" ");
-        return { matches, titled: kind === "title", names: entries.some((entry) => entry[kind].includes(phrase)) ? [phrase] : options.flat() };
+        return { matches, titled: kind === "title", fit, names: entries.some((entry) => entry[kind].includes(phrase)) ? [phrase] : options.flat() };
     }
     if (kind === "author") {
         const surnames = words.slice(1);
@@ -98,7 +109,7 @@ function resolveName<T>(kind: "title" | "author", words: string[], entries: Inde
             words[0].length > 3 &&
             isNear(words[0], author.split(" ")[0], 2);
         const found = entries.filter(matches);
-        if (found.length) return { matches, names: [...new Set(found.flatMap(({ author }) => author.split(" ")))] };
+        if (found.length) return { matches, fit: "guess", names: [...new Set(found.flatMap(({ author }) => author.split(" ")))] };
     }
     const content = words.filter((word) => !FILLER.has(word));
     return content.length && content.length < words.length ? resolveName(kind, content, entries) : null;
@@ -114,12 +125,20 @@ function resolve<T extends BookRecord>(filter: Filter, entries: Indexed<T>[]): R
             return { matches: ({ month }) => month !== null && filter.months.includes(month % 12) };
         case "undated":
             return { matches: ({ month }) => month === null };
+        case "unrated":
+            return { matches: ({ book: { rating } }) => rating === null };
         case "review":
             return { matches: ({ review }) => (review.trim() !== "") === filter.present };
         case "text":
-            return resolveText(filter.words, entries);
-        default:
-            return resolveName(filter.kind, filter.words, entries) ?? resolveText(filter.words, entries);
+            return resolveText(spellOut(filter.words), entries);
+        default: {
+            const words = filter.kind === "title" ? spellOut(filter.words) : filter.words;
+            const name = resolveName(filter.kind, words, entries);
+            if (name && name.fit !== "guess") return name;
+            // "ring" taken for an author is the word in a title, not a misspelled "king".
+            const other = resolveName(filter.kind === "title" ? "author" : "title", words, entries);
+            return (other?.fit === "whole" ? other : name) ?? resolveText(words, entries);
+        }
     }
 }
 
