@@ -1,7 +1,9 @@
 {
     "selected": [
-        "drawings/2026-11-12.webp",
+        "drawings/2026-12-11.webp",
+        "digitalStudies/2026-12-26.webp",
         "drawings/2026-09-12.webp",
+        "drawings/2026-11-12.webp",
         "drawings/2026-06-15.jpeg",
         "oilPaintings/2026-05-09.png",
         "oilPaintings/2026-05-19.jpeg",
@@ -80,6 +82,10 @@
         "digitalStudies/2026-09-21.webp": {
             "subjects": ["figures"]
         },
+        "digitalStudies/2026-12-26.webp": {
+            "title": "Woman in Allegorical Pose",
+            "subjects": ["figures"]
+        },
         "drawings/2025-10-29.png": {
             "subjects": ["figures"],
             "alt": "Charcoal drawing of a classical statue in profile, arms outstretched"
@@ -142,6 +148,15 @@
             "subjects": ["figures"]
         },
         "drawings/2026-11-17.webp": {
+            "subjects": ["figures"]
+        },
+        "drawings/2026-11-22.webp": {
+            "subjects": ["fromLife"]
+        },
+        "drawings/2026-11-23.webp": {
+            "subjects": ["fromLife"]
+        },
+        "drawings/2026-12-11.webp": {
             "subjects": ["figures"]
         },
         "drawings/close-cropped-portrait.png": {
