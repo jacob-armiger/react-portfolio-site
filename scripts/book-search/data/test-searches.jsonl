@@ -198,3 +198,8 @@
 {"segments":[["books about","O"],["city planning","TEXT"]],"expect":["30899929"]}
 {"segments":[["vonegut","AUTHOR"]],"expect":["168646"],"note":"Misspelling of vonnegut."}
 {"segments":[["what did you think of","O"],["the things they carried","TITLE"]],"expect":["133518"]}
+{"segments":[["not reviewed","UNREVIEWED"],["or","OR"],["rated","O"]],"expect":["duvals-artistic-anatomy","7061365","865","18007564","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"],"note":"The not covers both."}
+{"segments":[["haven't","UNREVIEWED"],["rated","O"],["or","OR"],["reviewed","UNREVIEWED"]],"expect":["duvals-artistic-anatomy","7061365","865","18007564","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"],"note":"The haven't covers both."}
+{"segments":[["no review","UNREVIEWED"],["or","OR"],["rating","O"]],"expect":["duvals-artistic-anatomy","7061365","865","18007564","5","15881","3","18512","15241","2160454","34","7624","28815373","15769","7869","1037549","234225"],"note":"The no covers both."}
+{"segments":[["not reviewed","UNREVIEWED"],["or","OR"],["rated","O"],["2026","DATE"]],"expect":["duvals-artistic-anatomy"]}
+{"segments":[["reviewed","REVIEWED"],["but not","NOT"],["rated","O"]],"expect":[],"note":"Every reviewed book has a rating."}

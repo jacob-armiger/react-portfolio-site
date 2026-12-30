@@ -226,8 +226,15 @@ const isNumber = (word = "") => /^\d+$/.test(word) || NUMBERS.includes(word);
 const isComparison = (label: Label): label is Comparison => ["GTE", "GT", "LTE", "LT"].includes(label);
 
 const NEGATIVE = /\b(?:un\w+|no|not|non|none|never|without|miss\w*|lack\w*)\b|n't\b/;
-const NO_RATING =
-    /^(?:un ?-? ?rated|(?:not|never|(?:have|has|did|are|is|was|were)n'?t)(?: yet| been| ever)* rated?|(?:with )?(?:no|without(?: an?| any)?|missing(?: an?| any)?) (?:ratings?|scores?))(?![a-z0-9])/;
+const NOT_DONE = "(?:not|never|neither|(?:have|has|did|are|is|was|were)n'?t)(?: you| i| yet| been| ever)*";
+const NOT_HAVING = "(?:with )?(?:no|neither|without|missing|(?:do|does|did)n'?t have)(?: an?| any)?";
+const SCORES = "(?:ratings?|scores?)";
+const NO_RATING = new RegExp(`^(?:un ?-? ?rated|${NOT_DONE} rated?|${NOT_HAVING} ${SCORES})(?![a-z0-9])`);
+// One negative covers both words: "not reviewed or rated", "no rating or review".
+const NO_REVIEW_OR_RATING = new RegExp(
+    `^(?:${NOT_DONE} (?:reviewed n?or rated|rated n?or reviewed)|` +
+        `${NOT_HAVING} (?:reviews? n?or(?: an?| any)? ${SCORES}|${SCORES} n?or(?: an?| any)? reviews?))(?![a-z0-9])`,
+);
 const AND = /^(?:and|&)$/;
 const MORE = /^(?:more|higher|better|up|later|newer)$/;
 const LESS = /^(?:less|lower|fewer|earlier|older)$/;
@@ -260,6 +267,8 @@ function repairLabels(words: LabeledWord[]): LabeledWord[] {
             return relabel("RATING");
         }
         if (label === "NOT" && after?.label === "RATING" && after.word === "like") return relabel("RATING");
+        // The "but" in "but not rated" isn't a second negative.
+        if (label === "NOT" && word === "but" && after?.label === "NOT") return relabel("O");
         if (label === "NOT" && (after?.label === "UNREVIEWED" || after?.label === "UNDATED")) {
             // "not" beside a lone "reviewed" is half of "not reviewed", not a second negative.
             if (!/^(?:un|non?$|not$|never$|without$|missing$)/.test(after.word)) return relabel(after.label);
@@ -348,19 +357,24 @@ function toItems(words: LabeledWord[], now: number) {
     return runs.flatMap((run) => readRun(run, now));
 }
 
-/** Takes out "unrated" and "without a rating", which the model has no label for, and reads the rest around them. */
+/** Takes out "unrated" and "no review or rating", which the model has no label for, and reads the rest around them. */
 function readItems(words: LabeledWord[], now: number): Item[] {
     for (let at = 0; at < words.length; at++) {
-        const phrase = NO_RATING.exec(joinWords(words.slice(at)))?.[0];
+        const text = joinWords(words.slice(at));
+        const both = NO_REVIEW_OR_RATING.exec(text)?.[0];
+        const phrase = both ?? NO_RATING.exec(text)?.[0];
         if (!phrase) continue;
         const size = words.findIndex((_, i) => i >= at && joinWords(words.slice(at, i + 1)).length >= phrase.length) + 1 - at;
-        const next = words[at + size]?.label;
-        // "not rated 5" and "no rating above 3" are about the number.
-        if (next === "RATING" || (next && isComparison(next))) continue;
+        const rest = words.slice(at + size);
+        const next = rest[0]?.label;
+        const value = rest.find(({ label }) => label === "RATING" || label === "DATE")?.label;
+        // "not rated 5" and "no rating above 3" are about the number; "not rated since 2020" isn't.
+        if (next === "RATING" || (next && isComparison(next) && value !== "DATE")) continue;
         return [
             ...toItems(words.slice(0, at), now),
+            ...(both ? [{ type: "filter", filter: { kind: "review", present: false } } as const] : []),
             { type: "filter", filter: { kind: "unrated" } },
-            ...readItems(words.slice(at + size), now),
+            ...readItems(rest, now),
         ];
     }
     return toItems(words, now);
