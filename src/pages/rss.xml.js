@@ -9,6 +9,9 @@ const readDate = (value) => {
     return m ? new Date(Date.UTC(y, m - 1, d)) : undefined;
 };
 
+// Years filled in for books read long ago would reach subscribers as new posts.
+const isBackfilled = (value) => !readDate(value) && value < '2026';
+
 export async function GET(context) {
     const books = await getCollection('books');
     return rss({
@@ -22,7 +25,7 @@ export async function GET(context) {
         // Array of `<item>`s in output xml
         // See "Generating items" section for examples using content collections and glob imports
         items: books
-            .filter((post) => post.data["Date Read"])
+            .filter((post) => post.data["Date Read"] && !isBackfilled(post.data["Date Read"]))
             .sort((a, b) => b.data['Date Read'].localeCompare(a.data['Date Read']))
             .map((post) => ({
             title: [post.data.Title, post.data['Part Read']].filter(Boolean).join(', '),
