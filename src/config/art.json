@@ -1,5 +1,6 @@
 {
     "selected": [
+        "digitalStudies/2026-12-29.webp",
         "drawings/2026-12-11.webp",
         "digitalStudies/2026-12-26.webp",
         "oilPaintings/2026-05-19.jpeg",
@@ -84,6 +85,9 @@
         },
         "digitalStudies/2026-12-26.webp": {
             "title": "Woman in Allegorical Pose",
+            "subjects": ["figures"]
+        },
+        "digitalStudies/2026-12-29.webp": {
             "subjects": ["figures"]
         },
         "drawings/2025-10-29.png": {
