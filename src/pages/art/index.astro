@@ -11,8 +11,10 @@ const entries: ArtGridEntry[] = await Promise.all(
     getArtPieces().map(async (piece) => {
         const img = piece.image;
         const optimized = await getImage({ src: img, format: "webp", width: 560 });
-        // Wide pieces can fill a whole row, past what the 560px preview covers.
-        const large = await getImage({ src: img, format: "webp", width: 1120 });
+        const medium = await getImage({ src: img, format: "webp", width: 1120 });
+        // Wide pieces show at up to about 780px, which a Retina screen doubles.
+        const wide =
+            img.width > img.height ? await getImage({ src: img, format: "webp", width: 1680 }) : null;
         const prep = await Promise.all(
             piece.prep.map(async (p) => ({
                 src: originalUrl(p.image),
@@ -25,7 +27,8 @@ const entries: ArtGridEntry[] = await Promise.all(
             ...artGridData(piece),
             prep,
             src: optimized.src,
-            mediumSrc: large.src,
+            mediumSrc: medium.src,
+            wideSrc: wide?.src,
             width: (optimized.attributes.width as number) ?? img.width,
             height: (optimized.attributes.height as number) ?? img.height,
             originalSrc: originalUrl(img),

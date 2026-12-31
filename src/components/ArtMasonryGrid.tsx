@@ -60,11 +60,11 @@ const waitForZoomReady = (cb: () => void, attempts = 20) => {
 const FILTER_TEXT = 'shrink-0 whitespace-nowrap -my-1.5 py-1.5 text-left font-serif text-[0.6875rem] leading-none tracking-normal hover:text-inherit sm:text-xs sm:tracking-wide';
 
 // --art-row in rem at each breakpoint; keep in step with the grid's classes below.
-const ROW_HEIGHTS: [string, number][] = [['(min-width: 1024px) ', 19], ['(min-width: 640px) ', 16], ['(min-width: 400px) ', 12.5], ['', 9]];
+const ROW_HEIGHTS: [string, number][] = [['(min-width: 1024px) ', 24], ['(min-width: 640px) ', 20], ['(min-width: 400px) ', 14], ['', 12]];
 
 /** How wide a tile shows: its share of the row height, plus the usual stretch to fill the row. */
 const tileSizes = (ratio: number) =>
-    ROW_HEIGHTS.map(([media, rem]) => `${media}min(100vw, ${(ratio * rem * 1.15).toFixed(1)}rem)`).join(', ');
+    ROW_HEIGHTS.map(([media, rem]) => `${media}min(100vw, ${(ratio * rem * 1.25).toFixed(1)}rem)`).join(', ');
 
 export default function ArtMasonryGrid({
     artEntries,
@@ -261,7 +261,7 @@ export default function ArtMasonryGrid({
                     full row fills the width at one shared height without cropping. The
                     ::after filler keeps the last row from stretching. Sized in CSS, not
                     from window.innerWidth, so the grid renders on the server. */}
-                <div className="flex flex-wrap gap-[2px] [--art-row:9rem] after:flex-[999_1_var(--art-row)] after:content-[''] min-[400px]:gap-[5px] min-[400px]:[--art-row:12.5rem] sm:[--art-row:16rem] lg:[--art-row:19rem]">
+                <div className="flex flex-wrap gap-[2px] [--art-row:12rem] after:flex-[999_1_var(--art-row)] after:content-[''] min-[400px]:gap-[5px] min-[400px]:[--art-row:14rem] sm:[--art-row:20rem] lg:[--art-row:24rem]">
                     {visible.map((img, i) => {
                         const ratio = img.width / img.height;
                         return (
@@ -283,7 +283,7 @@ export default function ArtMasonryGrid({
                                 >
                                     <img
                                         src={img.src}
-                                        srcSet={`${img.src} 560w, ${img.mediumSrc} 1120w`}
+                                        srcSet={`${img.src} 560w, ${img.mediumSrc} 1120w${img.wideSrc ? `, ${img.wideSrc} 1680w` : ''}`}
                                         sizes={tileSizes(ratio)}
                                         alt={img.alt}
                                         className="zoomable block h-full w-full transition-[filter] duration-300 dark:brightness-(--thumb-dim) dark:group-hover:brightness-100 dark:group-focus-visible:brightness-100"

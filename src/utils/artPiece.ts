@@ -258,6 +258,8 @@ export type ArtGridEntry = ReturnType<typeof artGridData> & {
     src: string;
     /** 1120px wide. */
     mediumSrc: string;
+    /** 1680px wide, only for pieces wider than they are tall. */
+    wideSrc?: string;
     width: number;
     height: number;
     originalSrc: string;
